@@ -8,6 +8,15 @@
       "output": "Good signature",
       "timestamp": "2026-01-06T15:40:00-08:00",
       "commit": "abc1234"
+    },
+    {
+      "id": "evidence-002",
+      "claim": "Repo integrity is signed",
+      "enforcement_point": "git commit Setup repo with SSH signing",
+      "command": "git log --show-signature -1",
+      "output": "Good signature",
+      "timestamp": "2026-01-19T11:29:08 2026 -0800",
+      "commit": "019f955"
     }
   ]
 }

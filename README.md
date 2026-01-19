@@ -44,6 +44,3 @@ See QUICKSTART.md for a short path, or SETUP.md for details.
 - tools/ - repo self-check tools
 - tests/redbar/ - red-bar tests tied to enforcement points
 - githooks/ - hooks enforcing signed-push + team pointer update
-
-# Commit Test
-- 
