@@ -5,9 +5,11 @@
       "claim": "Repo integrity is signed",
       "enforcement_point": "git commit Setup repo with SSH signing",
       "command": "git log --show-signature -1",
-      "output": "Good signature",
-      "timestamp": "2026-01-19T11:29:08 2026 -0800",
-      "commit": "019f955 (signed)"
+      "output": "Good \"git\" signature for pdas05@student.ubc.ca with ED25519 key SHA256:EOk09Czbqk1YHFZnIyihbR75Rkm6S8WE5PJ0X4GZp9Y",
+      "timestamp": "2026-01-20T00:56:39-08:00",
+      "commit": "1c3af2a (signed)",
+      "receipt": "evidence/receipts/git-signature-verification.png",
+      "log_file": "evidence/logs/git-signature.txt"
     }
   ]
 }
