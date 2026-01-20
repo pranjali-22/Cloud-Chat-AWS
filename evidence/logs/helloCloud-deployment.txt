@@ -1,5 +1,5 @@
 claim: Hello Cloud deployed to provider
-command: gcloud run deploy hello
+command: AWS Lambda Deployment
 output: Service URL https://gt64sqx7sm2wfsgfhayr2xtdre0aparc.lambda-url.us-east-2.on.aws/
-timestamp: 2026-01-20T16:05:00-08:00
-commit:  (signed)
+timestamp: 2026-01-20T01:25:03-08:00
+commit: 7fb1fb2 (signed)
