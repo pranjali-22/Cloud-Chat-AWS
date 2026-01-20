@@ -10,6 +10,17 @@
       "commit": "1c3af2a (signed)",
       "receipt": "evidence/receipts/git-signature-verification.png",
       "log_file": "evidence/logs/git-signature.txt"
+    },
+    {
+      "id": "evidence-002",
+      "claim": "Hello Cloud deployed to provider",
+      "enforcement_point": "GCP Cloud Run Deployment",
+      "command": "AWS Lambda Deployment",
+      "output": "Service URL https://gt64sqx7sm2wfsgfhayr2xtdre0aparc.lambda-url.us-east-2.on.aws/",
+      "timestamp": "2026-01-20T16:05:00-08:00",
+      "commit": " (signed)",
+      "receipt": "evidence/receipts/helloCloud-verification.png",
+      "log_file": "evidence/logs/helloCloud-deployment.txt"
     }
   ]
 }
