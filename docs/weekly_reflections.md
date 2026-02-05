@@ -53,4 +53,4 @@ Understanding the Capstone project requirements and expectations.
 None
 
 ### What is the next claim you intend to verify?
-Finishing the Design Lab Assignment
+Finishing the Design Pack Assignment
