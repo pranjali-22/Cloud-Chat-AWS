@@ -21,6 +21,28 @@
       "commit": " 7fb1fb2 (signed)",
       "receipt": "evidence/receipts/helloCloud-verification.png",
       "log_file": "evidence/logs/helloCloud-deployment.txt"
+    },
+    {
+      "id": "evidence-003",
+      "claim": "Dark Pattern Lab",
+      "enforcement_point": "darkPatternLab",
+      "command": "No command",
+      "output": "docs/ethics/dark-patterns-lab-1 folder",
+      "timestamp": "2026-02-04T01:25:03-08:00",
+      "commit": " dcfea08 (signed)",
+      "receipt": "No receipt",
+      "log_file": "No log file"
+    },
+     {
+      "id": "evidence-004",
+      "claim": "Design Pack Assignment",
+      "command": "No command",
+      "output": "docs/proposal.md , docs/evidence_plan.md, docs/claims.md, docs/cct_v1.md, docs/ethics_ledger_v1.md",
+      "timestamp": "2026-02-06T05:19:00-01:33",
+      "commit": "3218779 (signed)",
+      "receipt": "No receipt",
+      "log_file": "No log file"
     }
+
   ]
 }
