@@ -20,3 +20,16 @@ Date: 2026-01-20\
 Goal: Hello Cloud Function Deployment \
 Record: No GenAI used \
 Note: The use of GenAI was not needed. Following the instructions and asking for help in office hours resolved my issues.
+
+Date: 2026-02-06\
+Goal: Dark Pattern Lab \
+Record: No GenAI used \
+Note: The use of GenAI was not needed. Following the instructions and asking for help in office hours resolved my issues.
+
+Date: 2026-02-06\
+Goal: Design Pack Assignment \
+Record: GenAI was used \
+Note:
+1. Used for formatting and refining wording.\
+2. Used to understand data architecture and privacy considerations in the proposal.\
+3. Used to understand the implementation of the evidence plan.
