@@ -1,5 +1,6 @@
 # Constraint flip reflection
 
+
 Truth (what you think is correct + why)
 
 Cryptographic deletion (crypto-shredding) is the only way to guarantee true deletion in the cloud. When we delete a file from cloud storage like AWS S3 or Google Cloud, the file is often not removed right away. It is only marked as deleted. The real data may still exist on disks, backups, or replicas for hours or even days. Because of this, the only way to honestly say a file is gone exactly after 48 hours is to delete the encryption key.
@@ -68,3 +69,31 @@ After 7 days: metadata is removed completely
 
 
 -----
+
+
+### Response to Peer Review
+
+I reviewed the feedback and updated both the **constraints** and the **Clause → Control → Test (CCT)** to address the concerns.
+
+**What I kept and strengthened**
+- Maintained the privacy-by-design goals: ephemerality, verifiable deletion, safe failure, and anonymization.
+- Kept clear enforcement points (API Gateway/Lambda, KMS, DynamoDB, S3) to connect claims to implementation and evidence.
+
+**Changes made based on the review**
+
+1. **Clarified retention and metadata scope**
+   - Defined metadata as non-identifying system data only.
+   - Ensured no user IDs, filenames, or direct identifiers are stored.
+   - Confirmed metadata is removed after 7 days via TTL.
+
+2. **Expanded anonymization scope**
+   - Clarified that anonymization applies to **all identifiers**, not just IP addresses.
+   - Logs and storage avoid raw personal identifiers (IPs, filenames, user IDs).
+
+3. **Improved Claim 1 (Enforced Ephemerality)**
+   - Split into two independent guarantees:
+     - **Access control:** expired content returns 404.
+     - **Cryptographic deletion:** encryption keys are destroyed after 48 hours.
+   - Created separate tests to verify each guarantee independently.
+
+These changes improve clarity, reduce ambiguity, and ensure the privacy guarantees are verifiable and aligned with system constraints.
