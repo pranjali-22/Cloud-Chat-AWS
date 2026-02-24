@@ -42,6 +42,29 @@
       "commit": "3218779 (signed)",
       "receipt": "No receipt",
       "log_file": "No log file"
+    },
+    {
+      "id": "evidence-005",
+      "claim": "Peer Review",
+      "command": "No command",
+      "receipt": "https://github.students.cs.ubc.ca/CPSC436C-2025W-T2/darryl/issues/3"
+    }
+    ,
+     {
+      "id": "evidence-006",
+      "claim": "Peer Review",
+      "command": "No command",
+      "receipt": "https://github.students.cs.ubc.ca/CPSC436C-2025W-T2/jo39/issues/2"
+    },
+    {
+      "id": "evidence-005",
+      "claim": "CCT Refinement + Peer Review",
+      "command": "No command",
+      "output": "docs/cct_v2.md, docs/constraint_flip.md",
+      "timestamp": "2026-02-24T05:06:35-01:33",
+      "commit": "1f990f0db829f2116cf74ebf80047680ac809c9a (signed)",
+      "receipt": "No receipt",
+      "log_file": "No log file"
     }
 
   ]
