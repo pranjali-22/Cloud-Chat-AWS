@@ -1,5 +1,5 @@
 import pytest
-from ghostchat_mocks import GhostChatSystem
+from ghost_chat_mocks import GhostChatSystem
 
 
 @pytest.fixture
