@@ -65,6 +65,60 @@
       "commit": "b2a1eb8b0e1463235813f4f9ce1e77825bda8e8f (signed)",
       "receipt": "No receipt",
       "log_file": "No log file"
+    },
+
+
+
+    {
+      "id": "evidence-006",
+      "claim": "Testing Claim: Raw messages are inaccessible after 48h via crypto shredding",
+      "enforcement_point": "tests/redbar/test_claim_1_keys_shredded_after_48h.py",
+      "command": "pytest test_claim_1_keys_shredded_after_48h.py",
+      "output": "FAILED test_claim_1_keys_shredded_after_48h.py::test_claim_1_keys_shredded_after_48h - AssertionError: RED BAR: Crypto Shredding Failed. Key 'raw_secret_key_123' still exists for expired message.",
+      "artifact": "tests/redbar/test_claim_1_keys_shredded_after_48h.py",
+      "timestamp": "2026-03-05T14:17:00-08:00",
+      "commit": "dc695cdfa2669816fd9ddd56c2f7514f09e67524"
+    },
+
+    {
+      "id": "evidence-007",
+      "claim": "Testing Claim: Users receive a system-signed 'Deletion Receipt",
+      "enforcement_point": "tests/redbar/test_claim_2_deletion_receipt_has_signature.py",
+      "command": "pytest test_claim_2_deletion_receipt_has_signature.py",
+      "output": "FAILED test_claim_2_deletion_receipt_has_signature.py::test_claim_2_deletion_receipt_has_signature - AssertionError: RED BAR: Verifiability Failed. Receipt lacks cryptographic signature.",
+      "artifact": "tests/redbar/test_claim_2_deletion_receipt_has_signature.py",
+      "timestamp": "2026-03-05T14:17:00-08:00",
+      "commit": "dc695cdfa2669816fd9ddd56c2f7514f09e67524"
+    },
+    {
+      "id": "evidence-008",
+      "claim": "Testing Claim: All system traces (metadata/logs) are purged after 7 days.",
+      "enforcement_point": "tests/redbar/test_claim_3_metadata_purged_after_7_days.py",
+      "command": "pytest test_claim_3_metadata_purged_after_7_days.py",
+      "output": "FAILED test_claim_3_metadata_purged_after_7_days.py::test_claim_3_metadata_purged_after_7_days - AssertionError: RED BAR: Retention Violation. Found 1 log entries older than 7 days.",
+      "artifact": "tests/redbar/test_claim_3_metadata_purged_after_7_days.py",
+      "timestamp": "2026-03-05T14:17:00-08:00",
+      "commit": "dc695cdfa2669816fd9ddd56c2f7514f09e67524"
+    },
+    {
+      "id": "evidence-009",
+      "claim": "Testing Claim: If system cannot verify 'freshness', it restricts access (Fail-Closed)",
+      "enforcement_point": "tests/redbar/test_claim_4_fail_closed_on_freshness_check_failure.py",
+      "command": "pytest test_claim_4_fail_closed_on_freshness_check_failure.py",
+      "output": "FAILED test_claim_4_fail_closed_on_freshness_check_failure.py::test_claim_4_fail_closed_on_freshness_check_failure - AssertionError: RED BAR: Safety Violation. System failed OPEN (returned content) when freshness check was offline.",
+      "artifact": "tests/redbar/test_claim_4_fail_closed_on_freshness_check_failure.py",
+      "timestamp": "2026-03-05T14:17:00-08:00",
+      "commit": "dc695cdfa2669816fd9ddd56c2f7514f09e67524"
+    },
+    {
+      "id": "evidence-010",
+      "claim": "Testing Claim: Raw IP addresses are converted into hashed values",
+      "enforcement_point": "tests/redbar/test_claim_5_raw_ip_not_stored.py",
+      "command": "pytest test_claim_5_raw_ip_not_stored.py",
+      "output": "FAILED test_claim_5_raw_ip_not_stored.py::test_claim_5_raw_ip_not_stored - AssertionError: RED BAR: Privacy Violation. Raw IP 203.0.113.55 stored in plaintext.",
+      "artifact": "tests/redbar/test_claim_5_raw_ip_not_stored.py",
+      "timestamp": "2026-03-05T14:17:00-08:00",
+      "commit": "dc695cdfa2669816fd9ddd56c2f7514f09e67524"
     }
 
   ]

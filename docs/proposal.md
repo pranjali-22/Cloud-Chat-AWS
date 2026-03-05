@@ -9,8 +9,6 @@ Most messaging platforms store conversations and shared files permanently, which
 The main goal of GhostChat is to guarantee reliable and permanent deletion of expired data, ensuring that once content reaches its time limit, it cannot be accessed or recovered.
 
 
-
-
 ---
 
 ## Stakeholders and Empty Chair

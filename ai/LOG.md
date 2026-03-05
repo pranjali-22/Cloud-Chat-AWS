@@ -41,3 +41,12 @@ Note:
 1. Used for formatting and refining wording.  
 2. Used to understand terminology.  
 3. Used to learn about new technologies and concepts.
+
+
+Date: 2026-03-05 \
+Goal: Verification Pack \
+Record: GenAI was used \
+Note
+1. Used in writing mock data for testing
+2. Used in understanding differet failure scenarios
+3. Used in formatting failure documentation
