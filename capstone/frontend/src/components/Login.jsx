@@ -1,9 +1,7 @@
 import { useState } from "react";
 
 // Hardcoded user
-const users = [
-  { email: "test@gmail.com", password: "1234", username: "testuser" },
-];
+import { users } from "../data/users";
 
 export default function Login({ setPage, setUser }) {
   const [email, setEmail] = useState("");

@@ -1,7 +1,6 @@
 import { useState } from "react";
-
+import { existingUsernames } from "../data/users";
 // Hardcoded usernames
-const existingUsernames = ["testuser", "john", "alice"];
 
 export default function Signup({ setPage }) {
   const [email, setEmail] = useState("");
