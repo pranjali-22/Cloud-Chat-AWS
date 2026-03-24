@@ -1,5 +1,4 @@
 export const users = [
-  { email: "test@gmail.com", password: "1234", username: "testuser" },
-  { email: "alice@gmail.com", password: "1234", username: "alice" },
+  { username: "testuser", password: "1234" },
+  { username: "alice", password: "abcd" },
 ];
-export const existingUsernames = ["testuser", "john", "alice"];

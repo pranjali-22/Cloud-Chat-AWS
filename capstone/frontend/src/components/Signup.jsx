@@ -1,51 +1,45 @@
 import { useState } from "react";
-import { existingUsernames } from "../data/users";
-// Hardcoded usernames
+import { users } from "../data/users";
 
 export default function Signup({ setPage }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [username, setUsername] = useState("");
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
 
-  const handleSignup = () => {
-    if (existingUsernames.includes(username)) {
-      alert("Username already exists, please change it");
-      return;
-    }
+    const handleSignup = () => {
+        const exists = users.find((u) => u.username === username);
 
-    // Fake success
-    alert("Signup successful! Please login.");
-    setPage("login");
-  };
+        if (exists) {
+            alert("Username already exists, choose another");
+            return;
+        }
 
-  return (
-    <div>
-      <h2>Signup</h2>
+        // Fake signup (no persistence)
+        alert("Signup successful ✅");
+        setPage("login");
+    };
 
-      <input
-        placeholder="Email"
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <br />
+    return (
+        <div>
+            <h2>Signup</h2>
 
-      <input
-        type="password"
-        placeholder="Password"
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <br />
+            <input
+                placeholder="Username"
+                onChange={(e) => setUsername(e.target.value)}
+            />
+            <br />
 
-      <input
-        placeholder="Username"
-        onChange={(e) => setUsername(e.target.value)}
-      />
-      <br />
+            <input
+                type="password"
+                placeholder="Password"
+                onChange={(e) => setPassword(e.target.value)}
+            />
+            <br />
 
-      <button onClick={handleSignup}>Signup</button>
+            <button onClick={handleSignup}>Signup</button>
 
-      <p onClick={() => setPage("login")} style={{ cursor: "pointer" }}>
-        Back to Login
-      </p>
-    </div>
-  );
+            <p onClick={() => setPage("login")} style={{ cursor: "pointer" }}>
+                Back to Login
+            </p>
+        </div>
+    );
 }
