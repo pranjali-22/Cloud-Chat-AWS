@@ -1,63 +1,55 @@
 import { useState } from "react";
-import { users } from "../data/users";
+import { registerUser } from "../services/auth";
 
 export default function Signup({ setPage }) {
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
-    const [displayName, setDisplayName] = useState(""); // ✅ NEW
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
 
-    const handleSignup = () => {
-        const exists = users.find((u) => u.username === username);
+  const handleSignup = async () => {
+    try {
+      await registerUser({
+        username,
+        password,
+        display_name: displayName,
+      });
 
-        if (exists) {
-            alert("Username already exists, choose another");
-            return;
-        }
+      alert("Signup successful ✅");
+      setPage("login");
 
-        if (!displayName) {
-            alert("Display name is required");
-            return;
-        }
+    } catch (err) {
+      alert(err.message);
+    }
+  };
 
-        // Fake signup (no persistence)
-        console.log({
-            username,
-            password,
-            displayName,
-        });
+  return (
+    <div>
+      <h2>Signup</h2>
 
-        alert("Signup successful ✅");
-        setPage("login");
-    };
+      <input
+        placeholder="Username"
+        onChange={(e) => setUsername(e.target.value)}
+      />
+      <br />
 
-    return (
-        <div>
-            <h2>Signup</h2>
+      <input
+        type="password"
+        placeholder="Password"
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <br />
 
-            <input
-                placeholder="Username"
-                onChange={(e) => setUsername(e.target.value)}
-            />
-            <br />
+      <input
+        placeholder="Display Name"
+        onChange={(e) => setDisplayName(e.target.value)}
+      />
+      <br />
 
-            <input
-                type="password"
-                placeholder="Password"
-                onChange={(e) => setPassword(e.target.value)}
-            />
-            <br />
+      <button onClick={handleSignup}>Signup</button>
 
-            <input
-                placeholder="Display Name"   // ✅ NEW INPUT
-                onChange={(e) => setDisplayName(e.target.value)}
-            />
-            <br />
-
-            <button onClick={handleSignup}>Signup</button>
-
-            <p onClick={() => setPage("login")} style={{ cursor: "pointer" }}>
-                Back to Login
-            </p>
-        </div>
-    );
+      <p onClick={() => setPage("login")} style={{ cursor: "pointer" }}>
+        Back to Login
+      </p>
+    </div>
+  );
 }

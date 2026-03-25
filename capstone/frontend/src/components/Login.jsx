@@ -1,45 +1,45 @@
 import { useState } from "react";
-import { users } from "../data/users";
+import { loginUser } from "../services/auth";
 
 export default function Login({ setPage, setUser }) {
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
 
-    const handleLogin = () => {
-        const found = users.find(
-            (u) => u.username === username && u.password === password
-        );
+  const handleLogin = async () => {
+    try {
+      const res = await loginUser({ username, password });
 
-        if (found) {
-            setUser(found);
-            setPage("home");
-        } else {
-            alert("Invalid username or password");
-        }
-    };
+      setUser(res); // store user
+      alert("Login successful ✅");
+      setPage("home");
 
-    return (
-        <div>
-            <h2>Login</h2>
+    } catch (err) {
+      alert(err.message);
+    }
+  };
 
-            <input
-                placeholder="Username"
-                onChange={(e) => setUsername(e.target.value)}
-            />
-            <br />
+  return (
+    <div>
+      <h2>Login</h2>
 
-            <input
-                type="password"
-                placeholder="Password"
-                onChange={(e) => setPassword(e.target.value)}
-            />
-            <br />
+      <input
+        placeholder="Username"
+        onChange={(e) => setUsername(e.target.value)}
+      />
+      <br />
 
-            <button onClick={handleLogin}>Login</button>
+      <input
+        type="password"
+        placeholder="Password"
+        onChange={(e) => setPassword(e.target.value)}
+      />
+      <br />
 
-            <p onClick={() => setPage("signup")} style={{ cursor: "pointer" }}>
-                Go to Signup
-            </p>
-        </div>
-    );
+      <button onClick={handleLogin}>Login</button>
+
+      <p onClick={() => setPage("signup")} style={{ cursor: "pointer" }}>
+        Go to Signup
+      </p>
+    </div>
+  );
 }

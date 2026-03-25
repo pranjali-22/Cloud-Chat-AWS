@@ -1,7 +1,7 @@
 export const messages = [
   {
     id: 1,
-    sender: "alice",
+    sender: "testing",
     receiver: "testuser",
     content: "Hello from Alice!",
     date: "2026-03-20",
@@ -10,7 +10,7 @@ export const messages = [
   {
     id: 2,
     sender: "testuser",
-    receiver: "alice",
+    receiver: "testing",
     content: "Hi Alice!",
     date: "2026-03-21",
     expiry: "2026-03-31",
