@@ -6,6 +6,7 @@ import SendMessageModal from "./SendMessageModal";
 export default function Home({ user }) {
   const [view, setView] = useState("inbox");
   const [showModal, setShowModal] = useState(false);
+  const [refresh, setRefresh] = useState(false);
 
   return (
     <div>
@@ -19,14 +20,17 @@ export default function Home({ user }) {
 
       <hr />
 
-      {view === "inbox" && <Inbox user={user} />}
-      {view === "sent" && <Sent user={user} />}
+      {view === "inbox" && <Inbox user={user} refresh={refresh} />}
+      {view === "sent" && <Sent user={user} refresh={refresh} />}
 
       {showModal && (
         <SendMessageModal
-          currentUser={user}
-          onClose={() => setShowModal(false)}
-        />
+  currentUser={user}
+  onClose={() => {
+    setShowModal(false);
+    setRefresh(prev => !prev); 
+  }}
+/>
       )}
     </div>
   );
