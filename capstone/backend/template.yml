@@ -1,0 +1,38 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Timeout: 10
+    Environment:
+      Variables:
+        AWS_NODEJS_CONNECTION_REUSE_ENABLED: "1"
+
+Resources:
+
+  GhostChatRegisterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ghostchat-register
+      Handler: index.handler
+      CodeUri: functions/ghostchat-register/
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /auth/register
+            Method: POST
+
+  GhostChatLoginFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ghostchat-login
+      Handler: index.handler
+      CodeUri: functions/ghostchat-login/
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /auth/login
+            Method: POST
