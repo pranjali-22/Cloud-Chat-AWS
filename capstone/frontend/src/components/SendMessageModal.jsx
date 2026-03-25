@@ -1,26 +1,31 @@
 import { useState } from "react";
+import { sendMessage } from "../services/send";
 
 export default function SendMessageModal({ onClose, currentUser }) {
   const [receiver, setReceiver] = useState("");
   const [message, setMessage] = useState("");
-  const [file, setFile] = useState(null);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!receiver || !message) {
       alert("Please fill all fields");
       return;
     }
 
-    // Simulate sending
-    console.log({
-      sender: currentUser.username,
-      receiver,
-      message,
-      file,
-    });
+    try {
+      const res = await sendMessage({
+        sender_id: currentUser.username,
+        receiver_id: receiver,
+        content: message,
+      });
 
-    alert("Message sent ✅");
-    onClose();
+      console.log("Sent:", res);
+
+      alert("Message sent ✅");
+      onClose();
+
+    } catch (err) {
+      alert(err.message);
+    }
   };
 
   return (
@@ -37,12 +42,6 @@ export default function SendMessageModal({ onClose, currentUser }) {
         <textarea
           placeholder="Type your message..."
           onChange={(e) => setMessage(e.target.value)}
-        />
-        <br />
-
-        <input
-          type="file"
-          onChange={(e) => setFile(e.target.files[0])}
         />
         <br />
 
