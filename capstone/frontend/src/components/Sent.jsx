@@ -12,7 +12,7 @@ export default function Sent({ user }) {
         const ids = await getSentMessages(user.username);
 
         const fullMessages = await Promise.all(
-            ids.map((id) => getMessageById(id))
+          ids.map((id) => getMessageById(id))
         );
 
         setMessages(fullMessages);
@@ -26,27 +26,27 @@ export default function Sent({ user }) {
 
   if (selected) {
     return (
-        <MessageDetail
-            message={selected}
-            onBack={() => setSelected(null)}
-        />
+      <MessageDetail
+        message={selected}
+        onBack={() => setSelected(null)}
+      />
     );
   }
 
   return (
-      <div>
-        <h2>Sent</h2>
+    <div>
+      <h2>Sent</h2>
 
-        {messages.map((msg) => (
-            <div
-                key={msg.message_id}
-                onClick={() => setSelected(msg)}
-                style={{ border: "1px solid black", margin: "5px", cursor: "pointer" }}
-            >
-              <strong>To:</strong> {msg.receiver_id}
-              <p>{msg.content}</p>
-            </div>
-        ))}
-      </div>
+      {messages.map((msg) => (
+        <div
+          key={msg.message_id}
+          onClick={() => setSelected(msg)}
+          style={{ border: "1px solid black", margin: "5px", cursor: "pointer" }}
+        >
+          <strong>To:</strong> {msg.receiver_id}
+          <p>{msg.content}</p>
+        </div>
+      ))}
+    </div>
   );
 }

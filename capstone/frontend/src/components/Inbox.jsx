@@ -13,7 +13,7 @@ export default function Inbox({ user }) {
 
         // fetch full details for each message
         const fullMessages = await Promise.all(
-            ids.map((id) => getMessageById(id))
+          ids.map((id) => getMessageById(id))
         );
 
         setMessages(fullMessages);
@@ -27,27 +27,27 @@ export default function Inbox({ user }) {
 
   if (selected) {
     return (
-        <MessageDetail
-            message={selected}
-            onBack={() => setSelected(null)}
-        />
+      <MessageDetail
+        message={selected}
+        onBack={() => setSelected(null)}
+      />
     );
   }
 
   return (
-      <div>
-        <h2>Inbox</h2>
+    <div>
+      <h2>Inbox</h2>
 
-        {messages.map((msg) => (
-            <div
-                key={msg.message_id}
-                onClick={() => setSelected(msg)}
-                style={{ border: "1px solid black", margin: "5px", cursor: "pointer" }}
-            >
-              <strong>From:</strong> {msg.sender_id}
-              <p>{msg.content}</p>
-            </div>
-        ))}
-      </div>
+      {messages.map((msg) => (
+        <div
+          key={msg.message_id}
+          onClick={() => setSelected(msg)}
+          style={{ border: "1px solid black", margin: "5px", cursor: "pointer" }}
+        >
+          <strong>From:</strong> {msg.sender_id}
+          <p>{msg.content}</p>
+        </div>
+      ))}
+    </div>
   );
 }
