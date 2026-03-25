@@ -45,9 +45,9 @@ Resources:
   GhostchatPostMessage:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: ghostchat-post-message
+      FunctionName: ghostchat-post-message-media
       Handler: index.handler
-      CodeUri: functions/post_message/
+      CodeUri: functions/post_message_and_media/
       Events:
         Api:
           Type: Api
@@ -68,18 +68,6 @@ Resources:
             Path: /message/{id}
             Method: GET
 
-  GhostchatPostUpload:
-    Type: AWS::Serverless::Function
-    Properties:
-      FunctionName: ghostchat-post-upload
-      Handler: index.handler
-      CodeUri: functions/post_media/
-      Events:
-        Api:
-          Type: Api
-          Properties:
-            Path: /upload
-            Method: POST
 
   GhostchatGetMedia:
     Type: AWS::Serverless::Function
