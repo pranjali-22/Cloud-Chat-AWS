@@ -3,7 +3,7 @@ Transform: AWS::Serverless-2016-10-31
 
 Globals:
   Function:
-    Runtime: nodejs24.x
+    Runtime: nodejs20.x
     Timeout: 10
     Environment:
       Variables:
