@@ -1,0 +1,28 @@
+const BASE_URL = "http://localhost:3001";
+
+// Get received message IDs
+export async function getReceivedMessages(user) {
+  const res = await fetch(`${BASE_URL}/messages/received?user=${user}`);
+  const data = await res.json();
+
+  if (!res.ok) throw new Error(data.error || "Failed to fetch received");
+  return data.message_ids;
+}
+
+// Get sent message IDs
+export async function getSentMessages(user) {
+  const res = await fetch(`${BASE_URL}/messages/sent?user=${user}`);
+  const data = await res.json();
+
+  if (!res.ok) throw new Error(data.error || "Failed to fetch sent");
+  return data.message_ids;
+}
+
+// Get full message details
+export async function getMessageById(id) {
+  const res = await fetch(`${BASE_URL}/message/${id}`);
+  const data = await res.json();
+
+  if (!res.ok) throw new Error(data.error || "Failed to fetch message");
+  return data;
+}

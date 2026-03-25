@@ -1,37 +1,53 @@
-import { useState } from "react";
-import { messages } from "../data/messages";
+import { useEffect, useState } from "react";
+import { getReceivedMessages, getMessageById } from "../services/messages";
 import MessageDetail from "./MessageDetail";
 
 export default function Inbox({ user }) {
-  const [selectedMessage, setSelectedMessage] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [selected, setSelected] = useState(null);
 
-  const inboxMessages = messages.filter(
-    (msg) => msg.receiver === user.username
-  );
+  useEffect(() => {
+    async function fetchInbox() {
+      try {
+        const ids = await getReceivedMessages(user.username);
 
-  if (selectedMessage) {
+        // fetch full details for each message
+        const fullMessages = await Promise.all(
+            ids.map((id) => getMessageById(id))
+        );
+
+        setMessages(fullMessages);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchInbox();
+  }, [user]);
+
+  if (selected) {
     return (
-      <MessageDetail
-        message={selectedMessage}
-        onBack={() => setSelectedMessage(null)}
-      />
+        <MessageDetail
+            message={selected}
+            onBack={() => setSelected(null)}
+        />
     );
   }
 
   return (
-    <div>
-      <h2>Inbox</h2>
+      <div>
+        <h2>Inbox</h2>
 
-      {inboxMessages.map((msg) => (
-        <div
-          key={msg.id}
-          onClick={() => setSelectedMessage(msg)}
-          style={{ cursor: "pointer", border: "1px solid black", margin: "5px" }}
-        >
-          <strong>From:</strong> {msg.sender}
-          <p>{msg.content}</p>
-        </div>
-      ))}
-    </div>
+        {messages.map((msg) => (
+            <div
+                key={msg.message_id}
+                onClick={() => setSelected(msg)}
+                style={{ border: "1px solid black", margin: "5px", cursor: "pointer" }}
+            >
+              <strong>From:</strong> {msg.sender_id}
+              <p>{msg.content}</p>
+            </div>
+        ))}
+      </div>
   );
 }

@@ -1,37 +1,52 @@
-import { useState } from "react";
-import { messages } from "../data/messages";
+import { useEffect, useState } from "react";
+import { getSentMessages, getMessageById } from "../services/messages";
 import MessageDetail from "./MessageDetail";
 
 export default function Sent({ user }) {
-  const [selectedMessage, setSelectedMessage] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [selected, setSelected] = useState(null);
 
-  const sentMessages = messages.filter(
-    (msg) => msg.sender === user.username
-  );
+  useEffect(() => {
+    async function fetchSent() {
+      try {
+        const ids = await getSentMessages(user.username);
 
-  if (selectedMessage) {
+        const fullMessages = await Promise.all(
+            ids.map((id) => getMessageById(id))
+        );
+
+        setMessages(fullMessages);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    fetchSent();
+  }, [user]);
+
+  if (selected) {
     return (
-      <MessageDetail
-        message={selectedMessage}
-        onBack={() => setSelectedMessage(null)}
-      />
+        <MessageDetail
+            message={selected}
+            onBack={() => setSelected(null)}
+        />
     );
   }
 
   return (
-    <div>
-      <h2>Sent</h2>
+      <div>
+        <h2>Sent</h2>
 
-      {sentMessages.map((msg) => (
-        <div
-          key={msg.id}
-          onClick={() => setSelectedMessage(msg)}
-          style={{ cursor: "pointer", border: "1px solid black", margin: "5px" }}
-        >
-          <strong>To:</strong> {msg.receiver}
-          <p>{msg.content}</p>
-        </div>
-      ))}
-    </div>
+        {messages.map((msg) => (
+            <div
+                key={msg.message_id}
+                onClick={() => setSelected(msg)}
+                style={{ border: "1px solid black", margin: "5px", cursor: "pointer" }}
+            >
+              <strong>To:</strong> {msg.receiver_id}
+              <p>{msg.content}</p>
+            </div>
+        ))}
+      </div>
   );
 }
