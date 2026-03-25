@@ -58,28 +58,14 @@ Resources:
   GhostchatGetMessage:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: ghostchat-get-message
+      FunctionName: ghostchat-get-message-media
       Handler: index.handler
-      CodeUri: functions/get_message/
+      CodeUri: functions/get_message_and_media/
       Events:
         Api:
           Type: Api
           Properties:
             Path: /message/{id}
-            Method: GET
-
-
-  GhostchatGetMedia:
-    Type: AWS::Serverless::Function
-    Properties:
-      FunctionName: ghostchat-get-media
-      Handler: index.handler
-      CodeUri: functions/get_media/
-      Events:
-        Api:
-          Type: Api
-          Properties:
-            Path: /media/{id}
             Method: GET
 
   GhostchatListReceived:
