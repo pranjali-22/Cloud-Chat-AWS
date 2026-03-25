@@ -5,6 +5,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+.aws-sam
+.node_modules/
 
 # LaTeX build artifacts (if you store slides/specs here)
 *.aux
