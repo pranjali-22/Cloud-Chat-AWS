@@ -41,7 +41,8 @@ Resources:
           Properties:
             Path: /auth/login
             Method: POST
-    GhostchatPostMessage:
+
+  GhostchatPostMessage:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: ghostchat-post-message
@@ -91,4 +92,30 @@ Resources:
           Type: Api
           Properties:
             Path: /media/{id}
+            Method: GET
+
+  GhostchatListReceived:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: list-receiver
+      Handler: index.handler
+      CodeUri: functions/ghostchat-list-received/
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /messages/received
+            Method: GET
+
+  GhostchatListSent:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: list-sent
+      Handler: index.handler
+      CodeUri: functions/ghostchat-list-sent/
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /messages/sent
             Method: GET
