@@ -4,6 +4,7 @@ import { users } from "../data/users";
 export default function Signup({ setPage }) {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+    const [displayName, setDisplayName] = useState(""); // ✅ NEW
 
     const handleSignup = () => {
         const exists = users.find((u) => u.username === username);
@@ -13,7 +14,18 @@ export default function Signup({ setPage }) {
             return;
         }
 
+        if (!displayName) {
+            alert("Display name is required");
+            return;
+        }
+
         // Fake signup (no persistence)
+        console.log({
+            username,
+            password,
+            displayName,
+        });
+
         alert("Signup successful ✅");
         setPage("login");
     };
@@ -32,6 +44,12 @@ export default function Signup({ setPage }) {
                 type="password"
                 placeholder="Password"
                 onChange={(e) => setPassword(e.target.value)}
+            />
+            <br />
+
+            <input
+                placeholder="Display Name"   // ✅ NEW INPUT
+                onChange={(e) => setDisplayName(e.target.value)}
             />
             <br />
 
