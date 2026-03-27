@@ -1,5 +1,5 @@
 import { DynamoDBClient, PutItemCommand, GetItemCommand } from "@aws-sdk/client-dynamodb";
-// import bcrypt from "bcryptjs";
+import { randomBytes, scryptSync } from "crypto"; // <-- Using built-in Node.js crypto!
 
 const REGION      = "us-east-1";
 const USERS_TABLE = "ghost_users";
@@ -17,13 +17,6 @@ function resp(statusCode, body) {
   };
 }
 
-/**
- * POST /auth/register
- * Body: { "username": "alice", "password": "pass123", "display_name": "Alice" }
- *
- * - username is the primary key — duplicate usernames are rejected
- * - password is hashed with bcrypt before storage — never stored in plaintext
- */
 export const handler = async (event) => {
   try {
     const body         = JSON.parse(event.body || "{}");
@@ -32,18 +25,10 @@ export const handler = async (event) => {
     const display_name = (body.display_name || "").trim();
 
     // ── Validate ──────────────────────────────────────────────────────────────
-    if (!username) {
-      return resp(400, { error: "username is required" });
-    }
-    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
-      return resp(400, { error: "username must be 3-20 characters, letters/numbers/underscores only" });
-    }
-    if (!password || password.length < 6) {
-      return resp(400, { error: "password must be at least 6 characters" });
-    }
-    if (!display_name) {
-      return resp(400, { error: "display_name is required" });
-    }
+    if (!username) return resp(400, { error: "username is required" });
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return resp(400, { error: "username must be 3-20 characters" });
+    if (!password || password.length < 6) return resp(400, { error: "password must be at least 6 characters" });
+    if (!display_name) return resp(400, { error: "display_name is required" });
 
     // ── Check username is not already taken ───────────────────────────────────
     const existing = await dynamo.send(new GetItemCommand({
@@ -55,8 +40,13 @@ export const handler = async (event) => {
       return resp(409, { error: "Username already taken" });
     }
 
-    // ── Hash password ─────────────────────────────────────────────────────────
-    const password_hash = password;
+    // ── Hash password natively (CLAIM 5: USER PRIVACY) ────────────────────────
+    // Generate a random 16-byte salt
+    const salt = randomBytes(16).toString("hex");
+    // Hash the password with the salt using scrypt (highly secure)
+    const derivedKey = scryptSync(password, salt, 64).toString("hex");
+    // Store them together separated by a colon so we can verify later
+    const password_hash = `${salt}:${derivedKey}`;
 
     // ── Store user ────────────────────────────────────────────────────────────
     const now = Math.floor(Date.now() / 1000);
@@ -66,10 +56,9 @@ export const handler = async (event) => {
       Item: {
         username:      { S: username },
         display_name:  { S: display_name },
-        password_hash: { S: password_hash }, // never plaintext
+        password_hash: { S: password_hash }, // Securely hashed, never plaintext
         created_at:    { N: String(now) },
       },
-      // Extra safety — reject if username somehow already exists at write time
       ConditionExpression: "attribute_not_exists(username)",
     }));
 

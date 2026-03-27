@@ -1,4 +1,5 @@
 import { DynamoDBClient, GetItemCommand } from "@aws-sdk/client-dynamodb";
+import { scryptSync } from "crypto"; // <-- Using built-in Node.js crypto!
 
 const REGION      = "us-east-1";
 const USERS_TABLE = "ghost_users";
@@ -35,13 +36,19 @@ export const handler = async (event) => {
 
     const item = result.Item;
 
-    // If user not found
     if (!item) {
       return resp(401, { error: "Invalid username or password" });
     }
 
-    // Compare plain text passwords
-    if (password !== item.password_hash.S) {
+    // ── Compare hashed passwords natively (CLAIM 5: USER PRIVACY) ─────────────
+    // Extract the salt and the stored hash from the database string
+    const [salt, storedKey] = item.password_hash.S.split(":");
+    
+    // Hash the incoming password with the exact same salt
+    const derivedKey = scryptSync(password, salt, 64).toString("hex");
+    
+    // If they don't match, the password was wrong
+    if (derivedKey !== storedKey) {
       return resp(401, { error: "Invalid username or password" });
     }
 
