@@ -175,6 +175,8 @@ export default function Inbox({ user, refresh }) {
       try {
         const ids = await getReceivedMessages(user.username);
         const fullMessages = await Promise.all(ids.map((id) => getMessageById(id)));
+        fullMessages.sort((a, b) => b.created_at - a.created_at);
+
         setMessages(fullMessages);
       } catch (err) {
         console.error(err);

@@ -177,6 +177,8 @@ export default function Sent({ user, refresh }) {
       try {
         const ids = await getSentMessages(user.username);
         const fullMessages = await Promise.all(ids.map((id) => getMessageById(id)));
+        fullMessages.sort((a, b) => b.created_at - a.created_at);
+
         setMessages(fullMessages);
       } catch (err) {
         console.error(err);
