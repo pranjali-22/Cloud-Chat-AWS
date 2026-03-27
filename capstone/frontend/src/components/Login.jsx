@@ -5,18 +5,22 @@ export default function Login({ setPage, setUser }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
-  const handleLogin = async () => {
-    try {
-      const res = await loginUser({ username, password });
+    const handleLogin = async () => {
+        try {
+            const res = await loginUser({ username, password });
 
-      setUser(res); // store user
-      alert("Login successful ✅");
-      setPage("home");
+            setUser(res);
 
-    } catch (err) {
-      alert(err.message);
-    }
-  };
+            // ✅ Save to localStorage
+            localStorage.setItem("user", JSON.stringify(res));
+
+            alert("Login successful ✅");
+            setPage("home");
+
+        } catch (err) {
+            alert(err.message);
+        }
+    };
 
   return (
     <div>
