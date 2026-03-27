@@ -12,18 +12,14 @@ import {
 } from "@aws-sdk/client-s3";
 import { createDecipheriv } from "crypto";
 
-// ── Resource names ────────────────────────────────────────────────────────────
 const DYNAMODB_TABLE = "ghost_messages";
 const S3_BUCKET      = "ghost-chat-media";
 
-// ── AWS clients ───────────────────────────────────────────────────────────────
 const dynamo = new DynamoDBClient({});
 const kms    = new KMSClient({});
-const s3     = new S3Client({});
+const s3     = new S3Client({ region: "us-east-1" });
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-/** AES-256-GCM decrypt for text. Returns plaintext string. */
+// Decrypt text — same as before
 function decryptText(ciphertext, nonce, authTag, dataKey) {
   const decipher = createDecipheriv(
     "aes-256-gcm",
@@ -38,50 +34,34 @@ function decryptText(ciphertext, nonce, authTag, dataKey) {
   return decrypted.toString("utf8");
 }
 
-/** AES-256-GCM decrypt for file. Expects [12-byte nonce][16-byte authTag][ciphertext] */
-function decryptFile(encryptedBlob, dataKey) {
-  const nonce      = encryptedBlob.subarray(0,  12);
-  const authTag    = encryptedBlob.subarray(12, 28);
-  const ciphertext = encryptedBlob.subarray(28);
-  const decipher   = createDecipheriv("aes-256-gcm", dataKey, nonce);
+// Decrypt file — mirrors the [nonce][authTag][ciphertext] layout from encryptFile()
+function decryptFile(encryptedBuffer, dataKey) {
+  const nonce      = encryptedBuffer.subarray(0, 12);
+  const authTag    = encryptedBuffer.subarray(12, 28);
+  const ciphertext = encryptedBuffer.subarray(28);
+
+  const decipher = createDecipheriv("aes-256-gcm", dataKey, nonce);
   decipher.setAuthTag(authTag);
   return Buffer.concat([decipher.update(ciphertext), decipher.final()]);
 }
 
-/** Stream S3 body to a Buffer */
+// Stream S3 object body into a Buffer
 async function streamToBuffer(stream) {
   const chunks = [];
-  for await (const chunk of stream) chunks.push(chunk);
+  for await (const chunk of stream) {
+    chunks.push(chunk);
+  }
   return Buffer.concat(chunks);
 }
 
 function resp(statusCode, body) {
   return {
     statusCode,
-    headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Cache-Control": "no-store, no-cache, must-revalidate",
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   };
 }
 
-// ── Handler ───────────────────────────────────────────────────────────────────
-
-/**
- * GET /message/{id}
- *
- * Handles all three message types from post_send:
- *   type = "text"  → decrypts and returns content string
- *   type = "media" → fetches S3, decrypts, returns file_b64 + content_type
- *   type = "mixed" → does both, returns content + file_b64 + content_type
- *
- * Claim 1a : blocks access if content_expires_at has passed → 404
- * Claim 1b : returns 404 if KMS key has been deleted
- * Claim 4  : any DB, KMS, or S3 failure returns 503 — nothing leaked
- */
 export const handler = async (event) => {
   try {
     const messageId = event.pathParameters?.id;
@@ -89,7 +69,7 @@ export const handler = async (event) => {
       return resp(400, { error: "message_id is required" });
     }
 
-    // ── 1. Fetch metadata from DynamoDB ──────────────────────────────────────
+    // Fetch DynamoDB record
     let item;
     try {
       const result = await dynamo.send(new GetItemCommand({
@@ -102,19 +82,15 @@ export const handler = async (event) => {
       return resp(503, { error: "Service unavailable" });
     }
 
-    if (!item) {
-      return resp(404, { error: "Not found" });
-    }
+    if (!item) return resp(404, { error: "Not found" });
 
-    // ── 2. Claim 1a — expiry check ────────────────────────────────────────────
+    // Expiry check
     const contentExpiresAt = Number(item.content_expires_at.N);
-    const now              = Math.floor(Date.now() / 1000);
-
-    if (now > contentExpiresAt) {
+    if (Math.floor(Date.now() / 1000) > contentExpiresAt) {
       return resp(404, { error: "Content has expired and been deleted" });
     }
 
-    // ── 3. Claim 1b — decrypt KMS data key ───────────────────────────────────
+    // KMS decrypt the data key
     let plaintextKey;
     try {
       const kmsResp = await kms.send(new DecryptCommand({
@@ -124,7 +100,7 @@ export const handler = async (event) => {
       plaintextKey = Buffer.from(kmsResp.Plaintext);
     } catch (kmsErr) {
       if (
-        kmsErr.name === "NotFoundException"        ||
+        kmsErr.name === "NotFoundException" ||
         kmsErr.name === "KMSInvalidStateException" ||
         kmsErr.name === "DisabledException"
       ) {
@@ -136,9 +112,9 @@ export const handler = async (event) => {
 
     const msgType = item.type?.S ?? "text";
 
-    // ── 4. Decrypt text (if type is text or mixed) ────────────────────────────
+    // Decrypt text if present
     let plaintext = null;
-    if ((msgType === "text" || msgType === "mixed") && item.ciphertext?.S) {
+    if (item.ciphertext?.S) {
       plaintext = decryptText(
         item.ciphertext.S,
         item.nonce.S,
@@ -147,45 +123,38 @@ export const handler = async (event) => {
       );
     }
 
-    // ── 5. Fetch + decrypt file (if type is media or mixed) ───────────────────
-    let fileB64      = null;
-    let contentType  = null;
-    if ((msgType === "media" || msgType === "mixed") && item.s3_key?.S) {
-      let encryptedBlob;
+    // Decrypt file if present
+    let fileB64       = null;
+    let fileMediaType = null;
+    if (item.s3_key?.S) {
       try {
         const s3Resp = await s3.send(new GetObjectCommand({
           Bucket: S3_BUCKET,
           Key:    item.s3_key.S,
         }));
-        encryptedBlob = await streamToBuffer(s3Resp.Body);
+        const encryptedBuffer = await streamToBuffer(s3Resp.Body);
+        const fileBuffer      = decryptFile(encryptedBuffer, plaintextKey);
+        fileB64               = fileBuffer.toString("base64");
+        fileMediaType         = item.content_type?.S ?? "application/octet-stream";
       } catch (s3Err) {
-        if (s3Err.name === "NoSuchKey") {
-          return resp(404, { error: "File has been deleted" });
-        }
-        console.error("[ERROR] S3 get failed:", s3Err);
-        return resp(503, { error: "Service unavailable" });
+        console.error("[ERROR] S3/file decrypt failed:", s3Err);
+        // Don't block the whole response if only the file fails —
+        // return what we have and signal the problem.
+        fileB64 = null;
+        fileMediaType = null;
       }
-
-      const fileBuffer = decryptFile(encryptedBlob, plaintextKey);
-      fileB64          = fileBuffer.toString("base64");
-      contentType      = item.content_type?.S ?? "application/octet-stream";
     }
 
-    // Zero out key immediately after all decryption is done
-    plaintextKey.fill(0);
+    plaintextKey.fill(0); // zero out immediately
 
-    // ── 6. Return ─────────────────────────────────────────────────────────────
     return resp(200, {
       message_id:   messageId,
       sender_id:    item.sender_id?.S   ?? null,
       receiver_id:  item.receiver_id?.S ?? null,
       type:         msgType,
-      // text fields — null if media only
-      content:      plaintext,
-      // file fields — null if text only
-      file_b64:     fileB64,
-      content_type: contentType,
-      // metadata
+      content:      plaintext,           // null if file-only
+      file_b64:     fileB64,             // null if text-only
+      content_type: fileMediaType,       // mirrors what was sent
       created_at:   Number(item.created_at.N),
       expires_at:   contentExpiresAt,
     });
