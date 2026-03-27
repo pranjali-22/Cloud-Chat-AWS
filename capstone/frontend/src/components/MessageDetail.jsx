@@ -12,7 +12,6 @@ const styles = `
     to   { opacity: 1; transform: translateY(0); }
   }
 
-  /* ── Back button ── */
   .detail-back {
     display: inline-flex;
     align-items: center;
@@ -30,9 +29,7 @@ const styles = `
     margin-bottom: 32px;
   }
 
-  .detail-back:hover {
-    color: rgba(212,175,55,0.8);
-  }
+  .detail-back:hover { color: rgba(212,175,55,0.8); }
 
   .detail-back-arrow {
     font-size: 14px;
@@ -40,46 +37,37 @@ const styles = `
     transition: transform 0.2s;
   }
 
-  .detail-back:hover .detail-back-arrow {
-    transform: translateX(-3px);
-  }
-
-  /* ── Header ── */
-  .detail-header {
-    margin-bottom: 32px;
-    padding-bottom: 24px;
-    border-bottom: 1px solid rgba(240,235,224,0.07);
-  }
+  .detail-back:hover .detail-back-arrow { transform: translateX(-3px); }
 
   .detail-eyebrow {
     font-size: 10px;
     letter-spacing: 0.25em;
     text-transform: uppercase;
     color: rgba(212,175,55,0.6);
-    margin-bottom: 10px;
+    margin-bottom: 20px;
   }
 
-  .detail-title {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 28px;
-    font-weight: 300;
-    color: #f0ebe0;
-    letter-spacing: -0.01em;
-  }
-
-  /* ── Meta grid ── */
+  /* Meta grid */
   .detail-meta {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1px;
-    background: rgba(240,235,224,0.07);
     border: 1px solid rgba(240,235,224,0.07);
     margin-bottom: 32px;
+    overflow: hidden;
   }
 
-  .detail-meta-item {
-    background: #0a0a0a;
+  .detail-meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1px solid rgba(240,235,224,0.07);
+  }
+
+  .detail-meta-row:last-child { border-bottom: none; }
+
+  .detail-meta-cell {
     padding: 14px 18px;
+  }
+
+  .detail-meta-cell + .detail-meta-cell {
+    border-left: 1px solid rgba(240,235,224,0.07);
   }
 
   .detail-meta-label {
@@ -90,22 +78,15 @@ const styles = `
     margin-bottom: 5px;
   }
 
-  .detail-meta-value {
-    font-size: 12px;
-    letter-spacing: 0.05em;
-    color: rgba(240,235,224,0.75);
-  }
+  .detail-meta-value         { font-size: 12px; letter-spacing: 0.05em; color: rgba(240,235,224,0.75); }
+  .detail-meta-value.gold    { color: rgba(212,175,55,0.85); }
+  .detail-meta-value.muted   { color: rgba(240,235,224,0.4); }
+  .detail-meta-value.expires { color: rgba(224,160,80,0.7); }
 
-  .detail-meta-value.gold {
-    color: rgba(212,175,55,0.85);
-  }
+  /* Body */
+  .detail-body { margin-bottom: 32px; }
 
-  /* ── Message body ── */
-  .detail-body {
-    margin-bottom: 32px;
-  }
-
-  .detail-body-label {
+  .detail-section-label {
     font-size: 9px;
     letter-spacing: 0.25em;
     text-transform: uppercase;
@@ -123,40 +104,20 @@ const styles = `
     border-left: 2px solid rgba(212,175,55,0.25);
   }
 
-  /* ── Attachment ── */
-  .detail-attachment {
-    margin-bottom: 32px;
-  }
+  /* Attachment */
+  .detail-attachment { margin-bottom: 32px; }
 
-  .detail-attachment-label {
-    font-size: 9px;
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
-    color: rgba(240,235,224,0.3);
-    margin-bottom: 14px;
-  }
-
-  .detail-attachment-media {
+  .detail-media-wrap {
     border: 1px solid rgba(212,175,55,0.12);
     overflow: hidden;
     margin-bottom: 12px;
+    width: fit-content;
+    background: rgba(0,0,0,0.4);
   }
 
-  .detail-attachment-media img,
-  .detail-attachment-media video {
-    display: block;
-    max-width: 100%;
-    max-height: 420px;
-    object-fit: contain;
-    background: rgba(0,0,0,0.3);
-  }
-
-  .detail-attachment-media iframe {
-    display: block;
-    width: 100%;
-    height: 500px;
-    border: none;
-  }
+  .detail-media-wrap img  { display: block; max-width: 260px; max-height: 180px; object-fit: contain; }
+  .detail-media-wrap video { display: block; max-width: 300px; max-height: 200px; }
+  .detail-media-wrap iframe { display: block; width: 360px; height: 260px; border: none; }
 
   .detail-download {
     display: inline-flex;
@@ -178,38 +139,6 @@ const styles = `
     background: rgba(212,175,55,0.12);
     border-color: rgba(212,175,55,0.45);
     color: rgba(212,175,55,1);
-  }
-
-  /* ── Footer meta row ── */
-  .detail-footer {
-    display: flex;
-    gap: 32px;
-    padding-top: 20px;
-    border-top: 1px solid rgba(240,235,224,0.07);
-    flex-wrap: wrap;
-  }
-
-  .detail-footer-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .detail-footer-label {
-    font-size: 9px;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: rgba(240,235,224,0.25);
-  }
-
-  .detail-footer-value {
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    color: rgba(240,235,224,0.45);
-  }
-
-  .detail-footer-value.expires {
-    color: rgba(224,160,80,0.6);
   }
 `;
 
@@ -247,42 +176,43 @@ export default function MessageDetail({ message, onBack }) {
             <style>{styles}</style>
             <div className="detail-root">
 
-                {/* Back */}
                 <button className="detail-back" onClick={onBack}>
                     <span className="detail-back-arrow">←</span>
                     Back
                 </button>
 
-                {/* Header */}
-                <div className="detail-header">
-                    <p className="detail-eyebrow">Message Detail</p>
-                    <h2 className="detail-title">
-                        {message.sender_id} → {message.receiver_id}
-                    </h2>
-                </div>
+                <p className="detail-eyebrow">Message Detail</p>
 
-                {/* From / To / Type meta */}
+                {/* From / To then Sent / Expires */}
                 <div className="detail-meta">
-                    <div className="detail-meta-item">
-                        <div className="detail-meta-label">From</div>
-                        <div className="detail-meta-value gold">{message.sender_id}</div>
-                    </div>
-                    <div className="detail-meta-item">
-                        <div className="detail-meta-label">To</div>
-                        <div className="detail-meta-value">{message.receiver_id}</div>
-                    </div>
-                    {message.type && (
-                        <div className="detail-meta-item">
-                            <div className="detail-meta-label">Type</div>
-                            <div className="detail-meta-value">{message.type}</div>
+                    <div className="detail-meta-row">
+                        <div className="detail-meta-cell">
+                            <div className="detail-meta-label">From</div>
+                            <div className="detail-meta-value gold">{message.sender_id}</div>
                         </div>
-                    )}
+                        <div className="detail-meta-cell">
+                            <div className="detail-meta-label">To</div>
+                            <div className="detail-meta-value">{message.receiver_id}</div>
+                        </div>
+                    </div>
+                    <div className="detail-meta-row">
+                        <div className="detail-meta-cell">
+                            <div className="detail-meta-label">Sent</div>
+                            <div className="detail-meta-value muted">{formatTime(message.created_at)}</div>
+                        </div>
+                        <div className="detail-meta-cell">
+                            <div className="detail-meta-label">Expires</div>
+                            <div className={`detail-meta-value ${message.expires_at ? "expires" : "muted"}`}>
+                                {formatTime(message.expires_at)}
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
-                {/* Message body */}
+                {/* Body */}
                 {message.content && (
                     <div className="detail-body">
-                        <div className="detail-body-label">Message</div>
+                        <div className="detail-section-label">Message</div>
                         <div className="detail-body-text">{message.content}</div>
                     </div>
                 )}
@@ -290,8 +220,8 @@ export default function MessageDetail({ message, onBack }) {
                 {/* Attachment */}
                 {fileSrc && (
                     <div className="detail-attachment">
-                        <div className="detail-attachment-label">Attachment</div>
-                        <div className="detail-attachment-media">
+                        <div className="detail-section-label">Attachment</div>
+                        <div className="detail-media-wrap">
                             {isImage && <img src={fileSrc} alt="attachment" />}
                             {isVideo && (
                                 <video controls>
@@ -309,20 +239,6 @@ export default function MessageDetail({ message, onBack }) {
                         </a>
                     </div>
                 )}
-
-                {/* Footer timestamps */}
-                <div className="detail-footer">
-                    <div className="detail-footer-item">
-                        <span className="detail-footer-label">Sent</span>
-                        <span className="detail-footer-value">{formatTime(message.created_at)}</span>
-                    </div>
-                    {message.expires_at && (
-                        <div className="detail-footer-item">
-                            <span className="detail-footer-label">Expires</span>
-                            <span className="detail-footer-value expires">{formatTime(message.expires_at)}</span>
-                        </div>
-                    )}
-                </div>
 
             </div>
         </>
