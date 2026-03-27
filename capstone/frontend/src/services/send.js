@@ -1,21 +1,40 @@
 const BASE_URL = "http://localhost:3001";
 
-export async function sendMessage({ sender_id, receiver_id, content }) {
-  const res = await fetch("http://localhost:3001/message", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+export async function sendMessage({
+  sender_id,
+  receiver_id,
+  content,
+  file_b64,
+  content_type,
+}) {
+  try {
+    const body = {
       sender_id,
       receiver_id,
-      content,
-    }),
-  });
+    };
 
-  const data = await res.json();
+    // optional fields
+    if (content) body.content = content;
+    if (file_b64) body.file_b64 = file_b64;
+    if (content_type) body.content_type = content_type;
 
-  if (!res.ok) throw new Error(data.error || "Failed to send message");
+    const res = await fetch(`${BASE_URL}/message`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
 
-  return data;
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to send message");
+    }
+
+    return data;
+
+  } catch (err) {
+    throw err;
+  }
 }
