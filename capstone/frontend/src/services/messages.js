@@ -22,10 +22,11 @@ export async function getSentMessages(user) {
 }
 
 // Get full message details
-export async function getMessageById(user) {
-    const res = await fetch(`${BASE_URL}/user/exists?username=${user}`);
+// services/auth.js
+export async function isUserExists(username) {
+    const res = await fetch(`${BASE_URL}/user/exists?username=${username}`);
     const data = await res.json();
 
-    if (!res.ok) throw new Error(data.error || "Failed to fetch message");
-    return data;
+    if (!res.ok) throw new Error(data.error || "Failed to check user");
+    return data.exists; // must return the boolean directly
 }

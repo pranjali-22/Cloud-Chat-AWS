@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { sendMessage } from "../services/send";
-import { isUserExists } from "../api"; 
+import {useState} from "react";
+import {sendMessage} from "../services/send";
+import {isUserExists} from "../services/auth.js";
 
 const styles = `
   @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Geist+Mono:wght@300;400&display=swap');
@@ -76,7 +76,6 @@ const styles = `
     color: rgba(212,175,55,0.9);
   }
 
-  /* Close button */
   .modal-close {
     position: absolute;
     top: 20px; right: 20px;
@@ -93,7 +92,6 @@ const styles = `
 
   .modal-close:hover { color: rgba(212,175,55,0.7); }
 
-  /* Fields */
   .modal-field {
     margin-bottom: 22px;
   }
@@ -140,7 +138,6 @@ const styles = `
     line-height: 1.6;
   }
 
-  /* File upload */
   .modal-file-label {
     display: flex;
     align-items: center;
@@ -179,7 +176,6 @@ const styles = `
     display: none;
   }
 
-  /* Error */
   .modal-error {
     font-size: 11px;
     color: rgba(224,112,112,0.8);
@@ -188,7 +184,6 @@ const styles = `
     min-height: 16px;
   }
 
-  /* Actions */
   .modal-actions {
     display: flex;
     gap: 10px;
@@ -261,7 +256,7 @@ const fileToBase64 = (file) =>
       reader.onerror = reject;
     });
 
-export default function SendMessageModal({ onClose, currentUser }) {
+export default function SendMessageModal({onClose, currentUser}) {
   const [receiver, setReceiver] = useState("");
   const [message, setMessage] = useState("");
   const [file, setFile] = useState(null);
@@ -269,52 +264,58 @@ export default function SendMessageModal({ onClose, currentUser }) {
   const [loading, setLoading] = useState(false);
 
   const handleSend = async () => {
-  setError("");
+    setError("");
 
-  if (!receiver.trim()) {
-    setError("Please enter a recipient.");
-    return;
-  }
-
-  if (!message.trim() && !file) {
-    setError("Add a message or attach a file.");
-    return;
-  }
-
-  setLoading(true);
-
-  try {
-    const exists = await isUserExists(receiver.trim());
-
-    if (!exists) {
-      setError("The receiver you entered does not exist.");
-      setLoading(false);
+    if (!receiver.trim()) {
+      setError("Please enter a recipient.");
       return;
     }
 
-    let file_b64 = null;
-    let content_type = null;
-
-    if (file) {
-      file_b64 = await fileToBase64(file);
-      content_type = file.type;
+    if (!message.trim() && !file) {
+      setError("Add a message or attach a file.");
+      return;
     }
 
-    await sendMessage({
-      sender_id: currentUser.username,
-      receiver_id: receiver.trim(),
-      content: message.trim() || undefined,
-      file_b64,
-      content_type,
-    });
+    setLoading(true);
 
-    onClose();
-  } catch (err) {
-    setError(err.message || "Failed to send message.");
-  } finally {
-    setLoading(false);
-  }
-};
+    try {
+      const exists = await isUserExists(receiver.trim());
+
+      if (!exists) {
+        setError("The receiver you entered does not exist.");
+        setLoading(false);
+        return;
+      }
+
+      if (receiver.trim() === currentUser.username) {
+        setError("You cannot send a message to yourself.");
+        setLoading(false);
+        return;
+      }
+
+      let file_b64 = null;
+      let content_type = null;
+
+      if (file) {
+        file_b64 = await fileToBase64(file);
+        content_type = file.type;
+      }
+
+      await sendMessage({
+        sender_id: currentUser.username,
+        receiver_id: receiver.trim(),
+        content: message.trim() || undefined,
+        file_b64,
+        content_type,
+      });
+
+      onClose();
+    } catch (err) {
+      setError(err.message || "Failed to send message.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleKeyDown = (e) => {
     if (e.key === "Escape") onClose();
@@ -323,9 +324,10 @@ export default function SendMessageModal({ onClose, currentUser }) {
   return (
       <>
         <style>{styles}</style>
-        <div className="modal-overlay" onKeyDown={handleKeyDown} onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="modal-overlay" onKeyDown={handleKeyDown}
+             onClick={(e) => e.target === e.currentTarget && onClose()}>
           <div className="modal-card">
-            <div className="modal-corner" />
+            <div className="modal-corner"/>
 
             <button className="modal-close" onClick={onClose} aria-label="Close">✕</button>
 
@@ -358,8 +360,8 @@ export default function SendMessageModal({ onClose, currentUser }) {
               <label className="modal-file-label">
                 <span className="modal-file-icon">↑</span>
                 <span className={`modal-file-text ${file ? "has-file" : ""}`}>
-                {file ? file.name : "Choose a file…"}
-              </span>
+                                {file ? file.name : "Choose a file…"}
+                            </span>
                 <input
                     className="modal-file-input"
                     type="file"
@@ -372,7 +374,7 @@ export default function SendMessageModal({ onClose, currentUser }) {
 
             <div className="modal-actions">
               <button className="modal-send-btn" onClick={handleSend} disabled={loading}>
-                {loading ? <span className="modal-spinner" /> : "✦"}
+                {loading ? <span className="modal-spinner"/> : "✦"}
                 {loading ? "Sending" : "Send"}
               </button>
               <button className="modal-cancel-btn" onClick={onClose}>Cancel</button>

@@ -49,6 +49,7 @@ export async function registerUser({ username, password, display_name }) {
 export async function isUserExists(user) {
     console.log(user);
 
+    
     const res = await fetch(`${BASE_URL}/user/exists?username=${user}`);
     const data = await res.json();
 
