@@ -254,6 +254,20 @@ Resources:
             Path: /messages/sent
             Method: OPTIONS
 
+  GhostchatGetUserExists:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ghostchat-get-user-exists
+      Handler: index.handler
+      CodeUri: functions/ghost-user-exists/
+      Role: !GetAtt GhostChatFunctionRole.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /user/exists
+            Method: GET
+
 Outputs:
   ApiUrl:
     Description: API Gateway endpoint URL
