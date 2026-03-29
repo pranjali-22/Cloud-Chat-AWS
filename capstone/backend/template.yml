@@ -8,26 +8,156 @@ Globals:
     Environment:
       Variables:
         AWS_NODEJS_CONNECTION_REUSE_ENABLED: "1"
+        USERS_TABLE: !Ref GhostUsersTable
+        MESSAGES_TABLE: !Ref GhostMessagesTable
+        MEDIA_BUCKET: !Ref GhostChatMediaBucket
+        KMS_KEY_ALIAS: !Sub "arn:aws:kms:${AWS::Region}:${AWS::AccountId}:alias/ghostchat"
   Api:
     Cors:
       AllowMethods: "'GET,POST,OPTIONS'"
-      AllowHeaders: "'Content-Type,Authorization'"
+      AllowHeaders: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key,X-Amz-Security-Token'"
       AllowOrigin: "'*'"
+      AllowCredentials: false
 
 Resources:
 
+  # ──────────────────────────────────────────
+  # IAM Role
+  # ──────────────────────────────────────────
+  GhostChatFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ghostchat-lambda-role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: GhostChatAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                Resource:
+                  - !GetAtt GhostMessagesTable.Arn
+                  - !Sub "${GhostMessagesTable.Arn}/index/*"
+                  - !GetAtt GhostUsersTable.Arn
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:DeleteObject
+                Resource: !Sub "${GhostChatMediaBucket.Arn}/*"
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                  - ssm:PutParameter
+                Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/ghostchat/*"
+              - Effect: Allow
+                Action:
+                  - kms:GenerateDataKey
+                  - kms:Decrypt
+                  - kms:DescribeKey
+                Resource: !Sub "arn:aws:kms:${AWS::Region}:${AWS::AccountId}:key/*"
+
+  # ──────────────────────────────────────────
+  # S3
+  # ──────────────────────────────────────────
+  GhostChatMediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "ghost-chat-media-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # ──────────────────────────────────────────
+  # DynamoDB
+  # ──────────────────────────────────────────
+  GhostMessagesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ghost_messages
+      BillingMode: PAY_PER_REQUEST
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      AttributeDefinitions:
+        - AttributeName: message_id
+          AttributeType: S
+        - AttributeName: receiver_id
+          AttributeType: S
+        - AttributeName: sender_id
+          AttributeType: S
+        - AttributeName: created_at
+          AttributeType: "N"
+      KeySchema:
+        - AttributeName: message_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: receiver_id-index
+          KeySchema:
+            - AttributeName: receiver_id
+              KeyType: HASH
+            - AttributeName: created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: sender_id-index
+          KeySchema:
+            - AttributeName: sender_id
+              KeyType: HASH
+            - AttributeName: created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  GhostUsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ghost_users
+      BillingMode: PAY_PER_REQUEST
+      KeySchema:
+        - AttributeName: username
+          KeyType: HASH
+      AttributeDefinitions:
+        - AttributeName: username
+          AttributeType: S
+
+  # ──────────────────────────────────────────
+  # Lambda Functions
+  # ──────────────────────────────────────────
   GhostChatRegisterFunction:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: ghostchat-register
       Handler: index.handler
       CodeUri: functions/ghostchat-register/
+      Role: !GetAtt GhostChatFunctionRole.Arn
       Events:
         Api:
           Type: Api
           Properties:
             Path: /auth/register
             Method: POST
+        ApiOptions:
+          Type: Api
+          Properties:
+            Path: /auth/register
+            Method: OPTIONS
 
   GhostChatLoginFunction:
     Type: AWS::Serverless::Function
@@ -35,12 +165,18 @@ Resources:
       FunctionName: ghostchat-login
       Handler: index.handler
       CodeUri: functions/ghostchat-login/
+      Role: !GetAtt GhostChatFunctionRole.Arn
       Events:
         Api:
           Type: Api
           Properties:
             Path: /auth/login
             Method: POST
+        ApiOptions:
+          Type: Api
+          Properties:
+            Path: /auth/login
+            Method: OPTIONS
 
   GhostchatPostMessage:
     Type: AWS::Serverless::Function
@@ -48,12 +184,18 @@ Resources:
       FunctionName: ghostchat-post-message-media
       Handler: index.handler
       CodeUri: functions/post_message_and_media/
+      Role: !GetAtt GhostChatFunctionRole.Arn
       Events:
         Api:
           Type: Api
           Properties:
             Path: /message
             Method: POST
+        ApiOptions:
+          Type: Api
+          Properties:
+            Path: /message
+            Method: OPTIONS
 
   GhostchatGetMessage:
     Type: AWS::Serverless::Function
@@ -61,12 +203,18 @@ Resources:
       FunctionName: ghostchat-get-message-media
       Handler: index.handler
       CodeUri: functions/get_message_and_media/
+      Role: !GetAtt GhostChatFunctionRole.Arn
       Events:
         Api:
           Type: Api
           Properties:
             Path: /message/{id}
             Method: GET
+        ApiOptions:
+          Type: Api
+          Properties:
+            Path: /message/{id}
+            Method: OPTIONS
 
   GhostchatListReceived:
     Type: AWS::Serverless::Function
@@ -74,12 +222,18 @@ Resources:
       FunctionName: list-receiver
       Handler: index.handler
       CodeUri: functions/ghostchat-list-received/
+      Role: !GetAtt GhostChatFunctionRole.Arn
       Events:
         Api:
           Type: Api
           Properties:
             Path: /messages/received
             Method: GET
+        ApiOptions:
+          Type: Api
+          Properties:
+            Path: /messages/received
+            Method: OPTIONS
 
   GhostchatListSent:
     Type: AWS::Serverless::Function
@@ -87,9 +241,29 @@ Resources:
       FunctionName: list-sent
       Handler: index.handler
       CodeUri: functions/ghostchat-list-sent/
+      Role: !GetAtt GhostChatFunctionRole.Arn
       Events:
         Api:
           Type: Api
           Properties:
             Path: /messages/sent
             Method: GET
+        ApiOptions:
+          Type: Api
+          Properties:
+            Path: /messages/sent
+            Method: OPTIONS
+
+Outputs:
+  ApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
+  MediaBucketName:
+    Description: S3 bucket for media
+    Value: !Ref GhostChatMediaBucket
+  MessagesTableName:
+    Description: DynamoDB messages table
+    Value: !Ref GhostMessagesTable
+  UsersTableName:
+    Description: DynamoDB users table
+    Value: !Ref GhostUsersTable
