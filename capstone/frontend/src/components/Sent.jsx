@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getSentMessages, getMessageById, markMessageSeenBySender } from "../services/messages";
+import { getSentMessages, getMessageById } from "../services/messages";
 import MessageDetail from "./MessageDetail";
 
 const styles = `
@@ -32,6 +32,7 @@ const styles = `
     color: rgba(212,175,55,0.6);
   }
 
+  /* ── Empty & loading states ── */
   .sent-state {
     padding: 48px 0;
     text-align: center;
@@ -62,6 +63,7 @@ const styles = `
     40%           { opacity: 1;   transform: scale(1); }
   }
 
+  /* ── Message list ── */
   .sent-list {
     display: flex;
     flex-direction: column;
@@ -101,6 +103,7 @@ const styles = `
     transform: translateX(0);
   }
 
+  /* sent icon */
   .sent-item-icon {
     width: 6px; height: 6px;
     border: 1px solid rgba(240,235,224,0.2);
@@ -108,12 +111,7 @@ const styles = `
     flex-shrink: 0;
   }
 
-  .sent-item-icon.seen {
-    background: rgba(212,175,55,0.5);
-    border-color: rgba(212,175,55,0.5);
-    box-shadow: 0 0 6px rgba(212,175,55,0.3);
-  }
-
+  /* main content */
   .sent-item-body {
     min-width: 0;
   }
@@ -145,6 +143,7 @@ const styles = `
     line-height: 1.5;
   }
 
+  /* arrow */
   .sent-item-arrow {
     font-size: 12px;
     color: rgba(212,175,55,0.5);
@@ -154,6 +153,7 @@ const styles = `
     flex-shrink: 0;
   }
 
+  /* error */
   .sent-error {
     padding: 16px 20px;
     border: 1px solid rgba(224,112,112,0.2);
@@ -176,8 +176,7 @@ export default function Sent({ user, refresh }) {
       setError("");
       try {
         const ids = await getSentMessages(user.username);
-        const fullMessages = await Promise.all(ids.map((id) => getMessageById(id, user.username)));
-        fullMessages.sort((a, b) => b.created_at - a.created_at);
+        const fullMessages = await Promise.all(ids.map((id) => getMessageById(id)));
         setMessages(fullMessages);
       } catch (err) {
         console.error(err);
@@ -229,12 +228,9 @@ export default function Sent({ user, refresh }) {
                     <div
                         key={msg.message_id}
                         className="sent-item"
-                        onClick={() => {
-                          if (!msg.receiver_seen) markMessageSeenBySender(msg.message_id);
-                          setSelected(msg);
-                        }}
+                        onClick={() => setSelected(msg)}
                     >
-                      <div className={`sent-item-icon ${msg.receiver_seen ? "seen" : ""}`} />
+                      <div className="sent-item-icon" />
                       <div className="sent-item-body">
                         <div className="sent-item-recipient">{msg.receiver_id}</div>
                         <div className="sent-item-preview">{msg.content}</div>
