@@ -1,5 +1,12 @@
 version = 0.1
 
+[default.global.parameters]
+region = "us-east-1"
+
+[default.build.parameters]
+cached = true
+parallel = true
+
 [default.deploy.parameters]
 stack_name = "ghostchat"
 s3_bucket = "ghostchat-sam-artifacts"
@@ -7,6 +14,3 @@ s3_prefix = "ghostchat"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM CAPABILITY_NAMED_IAM"
 image_repositories = []
-
-[default.global.parameters]
-region = "us-east-1"

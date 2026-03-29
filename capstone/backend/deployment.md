@@ -31,7 +31,12 @@ aws ssm put-parameter `
 
 6. aws ssm get-parameter --name "/ghostchat/ip_salt" --region us-east-1
 
+7. # Recreate artifacts bucket
+aws s3 mb s3://ghostchat-sam-artifacts --region us-east-1
 
+# Recreate SSM parameter
+$salt = [System.Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+aws ssm put-parameter --name "/ghostchat/ip_salt" --value $salt --type "SecureString" --region us-east-
 ## Deploy to AWS
 ```bash
 sam build
