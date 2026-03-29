@@ -55,5 +55,5 @@ export async function isUserExists(user) {
 
     if (!res.ok) throw new Error(data.error || "Failed to check user");
 
-    return data; // or data.exists if your API returns { exists: true/false }
+    return data.exists; // or data.exists if your API returns { exists: true/false }
 }
