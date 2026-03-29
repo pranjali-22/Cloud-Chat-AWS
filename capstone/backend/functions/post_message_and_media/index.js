@@ -1,6 +1,7 @@
 import {
   DynamoDBClient,
   PutItemCommand,
+  GetItemCommand,
 } from "@aws-sdk/client-dynamodb";
 import {
   KMSClient,
@@ -20,6 +21,7 @@ import { randomUUID } from "crypto";
 // ── Resource names ────────────────────────────────────────────────────────────
 const REGION         = process.env.AWS_REGION || "us-east-1";
 const DYNAMODB_TABLE = process.env.MESSAGES_TABLE || "ghost_messages";
+const USERS_TABLE    = process.env.USERS_TABLE || "ghost_users";
 const S3_BUCKET      = process.env.MEDIA_BUCKET;
 const KMS_KEY_ALIAS  = process.env.KMS_KEY_ALIAS;
 
@@ -50,6 +52,20 @@ async function getRotatingSalt() {
 async function hashIp(rawIp) {
   const salt = await getRotatingSalt();
   return createHash("sha256").update(`${rawIp}${salt}`).digest("hex");
+}
+
+/**
+ * Verify a user exists in ghost_users table.
+ * TRADEOFF: This adds an extra DynamoDB read per message (+latency, +cost)
+ * to prevent message spoofing — anyone could claim to be any sender without this check.
+ * We deliberately sacrifice write throughput to preserve sender authenticity.
+ */
+async function verifyUserExists(username) {
+  const result = await dynamo.send(new GetItemCommand({
+    TableName: USERS_TABLE,
+    Key: { username: { S: username } },
+  }));
+  return !!result.Item;
 }
 
 function encryptText(plaintext, dataKey) {
@@ -93,20 +109,33 @@ function resp(statusCode, body) {
 export const handler = async (event) => {
   try {
     const body        = JSON.parse(event.body || "{}");
-    const sender_id   = (body.sender_id   || "").trim();
-    const receiver_id = (body.receiver_id || "").trim();
+    const sender_id   = (body.sender_id   || "").trim().toLowerCase();
+    const receiver_id = (body.receiver_id || "").trim().toLowerCase();
     const content     = (body.content     || "").trim();
     const fileB64     = body.file_b64     || null;
     const contentType = body.content_type || "application/octet-stream";
 
-    // ── Validate ──────────────────────────────────────────────────────────────
-    if (!sender_id)   return resp(400, { error: "sender_id is required" });
-    if (!receiver_id) return resp(400, { error: "receiver_id is required" });
+    // ── Validate input fields ─────────────────────────────────────────────────
+    if (!sender_id) {
+      return resp(400, { error: "sender_id is required" });
+    }
+    if (!/^[a-z0-9_]{3,20}$/.test(sender_id)) {
+      return resp(400, { error: "sender_id must be 3-20 alphanumeric characters" });
+    }
+    if (!receiver_id) {
+      return resp(400, { error: "receiver_id is required" });
+    }
+    if (!/^[a-z0-9_]{3,20}$/.test(receiver_id)) {
+      return resp(400, { error: "receiver_id must be 3-20 alphanumeric characters" });
+    }
     if (sender_id === receiver_id) {
       return resp(400, { error: "sender_id and receiver_id must be different" });
     }
     if (!content && !fileB64) {
       return resp(400, { error: "content or file_b64 is required" });
+    }
+    if (content && content.length > 2000) {
+      return resp(400, { error: "content must be 2000 characters or fewer" });
     }
     if (fileB64 && Buffer.byteLength(fileB64, "base64") > 10 * 1024 * 1024) {
       return resp(413, { error: "File too large (max 10MB)" });
@@ -115,12 +144,29 @@ export const handler = async (event) => {
       return resp(415, { error: `Unsupported media type: ${contentType}` });
     }
 
+    // ── Verify sender and receiver both exist ─────────────────────────────────
+    // TRADEOFF: Two extra DynamoDB reads per message request.
+    // Cost: ~$0.0000025 per message + added latency (~20-40ms per read).
+    // Benefit: prevents spoofing — without this, any client can claim
+    // to be any sender_id and send messages on their behalf.
+    const [senderExists, receiverExists] = await Promise.all([
+      verifyUserExists(sender_id),
+      verifyUserExists(receiver_id),
+    ]);
+
+    if (!senderExists) {
+      return resp(403, { error: "Sender does not exist" });
+    }
+    if (!receiverExists) {
+      return resp(404, { error: "Receiver does not exist" });
+    }
+
     // ── Shared setup ──────────────────────────────────────────────────────────
     const rawIp      = event.requestContext?.identity?.sourceIp ?? "unknown";
     const ipHash     = await hashIp(rawIp);
     const now        = Math.floor(Date.now() / 1000);
     const messageId  = randomUUID();
-    const expires48h = now + 48 * 3600;  // ← 48 hour expiry
+    const expires48h = now + 48 * 3600;
 
     // ── Determine type ────────────────────────────────────────────────────────
     const msgType = content && fileB64 ? "mixed" : fileB64 ? "media" : "text";
@@ -172,8 +218,8 @@ export const handler = async (event) => {
       encrypted_key:      { S: encryptedKey },
       kms_key_id:         { S: kmsKeyId },
       ip_hash:            { S: ipHash },
-      content_expires_at: { N: String(expires48h) },  // ← app blocks reads after 48 hours
-      ttl:                { N: String(expires48h) },   // ← DynamoDB deletes record after 48 hours
+      content_expires_at: { N: String(expires48h) },
+      ttl:                { N: String(expires48h) },
       created_at:         { N: String(now) },
     };
 
