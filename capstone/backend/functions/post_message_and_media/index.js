@@ -18,9 +18,11 @@ import { createCipheriv, randomBytes, createHash } from "crypto";
 import { randomUUID } from "crypto";
 
 // ── Resource names ────────────────────────────────────────────────────────────
-const DYNAMODB_TABLE = "ghost_messages";
-const S3_BUCKET      = "ghost-chat-media";
-const KMS_KEY_ALIAS  = "arn:aws:kms:us-east-1:460003211740:key/29fea248-15ff-4d20-8507-73dc7f3b6f82";
+const DYNAMODB_TABLE = process.env.MESSAGES_TABLE || "ghost_messages";
+const S3_BUCKET      = process.env.MEDIA_BUCKET;
+const KMS_KEY_ALIAS  = process.env.KMS_KEY_ALIAS;
+const ssm = new SSMClient({ region: "us-east-1" });
+
 
 // ── Allowed MIME types ────────────────────────────────────────────────────────
 const ALLOWED_TYPES = new Set([
@@ -30,13 +32,9 @@ const ALLOWED_TYPES = new Set([
 ]);
 
 // ── AWS clients ───────────────────────────────────────────────────────────────
-const REGION = "us-east-1";
-
-const dynamo = new DynamoDBClient({ region: REGION });
-const kms    = new KMSClient({ region: REGION });
-const s3     = new S3Client({ region: REGION });
-const ssm    = new SSMClient({ region: REGION });
-
+const dynamo = new DynamoDBClient({ region: "us-east-1" });
+const kms    = new KMSClient({ region: "us-east-1" });
+const s3     = new S3Client({ region: "us-east-1" });
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 async function getRotatingSalt() {

@@ -1,17 +1,19 @@
 import { DynamoDBClient, QueryCommand } from "@aws-sdk/client-dynamodb";
 
 const REGION         = "us-east-1";
-const DYNAMODB_TABLE = "ghost_messages";
+const DYNAMODB_TABLE = process.env.MESSAGES_TABLE || "ghost_messages";
 const GSI_NAME       = "sender_id-index";
 const dynamo         = new DynamoDBClient({ region: REGION });
 
+// 👇 Fully updated CORS headers 👇
 function resp(statusCode, body) {
   return {
     statusCode,
     headers: {
       "Content-Type": "application/json",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type,Authorization",
+      "Access-Control-Allow-Methods": "OPTIONS,POST,GET"
     },
     body: JSON.stringify(body),
   };

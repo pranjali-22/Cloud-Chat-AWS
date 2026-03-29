@@ -1,8 +1,8 @@
 import { DynamoDBClient, QueryCommand } from "@aws-sdk/client-dynamodb";
 
 const REGION         = "us-east-1";
-const DYNAMODB_TABLE = "ghost_messages";
-const GSI_NAME       = "receiver_id-index";           // ← fixed: was "receiver_id"
+const DYNAMODB_TABLE = process.env.MESSAGES_TABLE || "ghost_messages";
+const GSI_NAME       = "sender_id-index";
 const dynamo         = new DynamoDBClient({ region: REGION });
 
 function resp(statusCode, body) {
@@ -18,10 +18,10 @@ function resp(statusCode, body) {
 }
 
 /**
- * GET /messages/received?user={username}
+ * GET /messages/sent?user={username}
  *
- * Returns list of active message_ids where receiver_id = username
- * Requires GSI: receiver_id-index (partition key: receiver_id, sort key: created_at)
+ * Returns list of active message_ids where sender_id = username
+ * Requires GSI: sender_id-index (partition key: sender_id, sort key: created_at)
  */
 export const handler = async (event) => {
   try {
@@ -38,9 +38,9 @@ export const handler = async (event) => {
       result = await dynamo.send(new QueryCommand({
         TableName:                 DYNAMODB_TABLE,
         IndexName:                 GSI_NAME,
-        KeyConditionExpression:    "receiver_id = :uid",  // ← fixed: was "receiver_id-index = :uid"
+        KeyConditionExpression:    "sender_id = :uid",
         FilterExpression:          "content_expires_at > :now",
-        ProjectionExpression:      "message_id",
+        ProjectionExpression:      "message_id",           // only return message_id
         ExpressionAttributeValues: {
           ":uid": { S: username },
           ":now": { N: String(now) },
@@ -55,13 +55,13 @@ export const handler = async (event) => {
 
     return resp(200, {
       user:        username,
-      type:        "received",
+      type:        "sent",
       message_ids: messageIds,
       count:       messageIds.length,
     });
 
   } catch (err) {
-    console.error("[ERROR] list_received:", err);
+    console.error("[ERROR] list_sent:", err);
     return resp(503, { error: "Service unavailable" });
   }
 };
