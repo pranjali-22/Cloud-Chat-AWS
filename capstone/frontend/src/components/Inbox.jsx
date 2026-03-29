@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getReceivedMessages, getMessageById } from "../services/messages";
+import { getReceivedMessages, getMessageById, markMessageSeenByReceiver } from "../services/messages";
 import MessageDetail from "./MessageDetail";
 
 const styles = `
@@ -32,7 +32,6 @@ const styles = `
     color: rgba(212,175,55,0.6);
   }
 
-  /* ── Empty & loading states ── */
   .inbox-state {
     padding: 48px 0;
     text-align: center;
@@ -63,7 +62,6 @@ const styles = `
     40%           { opacity: 1;   transform: scale(1); }
   }
 
-  /* ── Message list ── */
   .inbox-list {
     display: flex;
     flex-direction: column;
@@ -104,7 +102,6 @@ const styles = `
     transform: translateX(0);
   }
 
-  /* unread indicator */
   .inbox-item-dot {
     width: 6px; height: 6px;
     border-radius: 50%;
@@ -116,9 +113,9 @@ const styles = `
   .inbox-item-dot.read {
     background: transparent;
     box-shadow: none;
+    border: 1px solid rgba(240,235,224,0.2);
   }
 
-  /* main content */
   .inbox-item-body {
     min-width: 0;
   }
@@ -141,7 +138,6 @@ const styles = `
     line-height: 1.5;
   }
 
-  /* arrow */
   .inbox-item-arrow {
     font-size: 12px;
     color: rgba(212,175,55,0.5);
@@ -151,7 +147,6 @@ const styles = `
     flex-shrink: 0;
   }
 
-  /* error */
   .inbox-error {
     padding: 16px 20px;
     border: 1px solid rgba(224,112,112,0.2);
@@ -174,9 +169,8 @@ export default function Inbox({ user, refresh }) {
       setError("");
       try {
         const ids = await getReceivedMessages(user.username);
-        const fullMessages = await Promise.all(ids.map((id) => getMessageById(id,user.username)));
+        const fullMessages = await Promise.all(ids.map((id) => getMessageById(id, user.username)));
         fullMessages.sort((a, b) => b.created_at - a.created_at);
-
         setMessages(fullMessages);
       } catch (err) {
         console.error(err);
@@ -222,14 +216,16 @@ export default function Inbox({ user, refresh }) {
 
           {!loading && !error && messages.length > 0 && (
               <div className="inbox-list">
-                {messages.map((msg, i) => (
+                {messages.map((msg) => (
                     <div
                         key={msg.message_id}
                         className="inbox-item"
-                        onClick={() => setSelected(msg)}
+                        onClick={() => {
+                          if (!msg.receiver_seen) markMessageSeenByReceiver(msg.message_id);
+                          setSelected(msg);
+                        }}
                     >
                       <div className={`inbox-item-dot ${msg.receiver_seen ? "read" : ""}`} />
-
                       <div className="inbox-item-body">
                         <div className="inbox-item-sender">{msg.sender_id}</div>
                         <div className="inbox-item-preview">{msg.content}</div>
