@@ -1,4 +1,4 @@
-import { BASE_URL } from "../config.js";
+import { BASE_URL } from "./config.js";
 
 // Get received message IDs
 export async function getReceivedMessages(user) {
@@ -21,3 +21,10 @@ export async function getSentMessages(user) {
     return data.message_ids;
 }
 
+export async function getMessageById(id,user) {
+    const res = await fetch(`${BASE_URL}/message/${id}?user=${user}`);
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || "Failed to fetch message");
+    return data;
+}
