@@ -120,7 +120,7 @@ export const handler = async (event) => {
     const ipHash   = await hashIp(rawIp);
     const now      = Math.floor(Date.now() / 1000);
     const messageId = randomUUID();
-    const expires1h = now + 1 * 3600;  // ← 1 hour expiry
+    const expires1h = now + 0.5 * 3600;  // ← 1 hour expiry
 
     // ── Determine type ────────────────────────────────────────────────────────
     const msgType = content && fileB64 ? "mixed" : fileB64 ? "media" : "text";
