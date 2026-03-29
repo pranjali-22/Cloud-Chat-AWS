@@ -4,16 +4,20 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node node_modules/jest/bin/jest.js --testTimeout=30000"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.1016.0",
     "@aws-sdk/client-kms": "^3.1016.0",
     "@aws-sdk/client-s3": "^3.1016.0",
     "@aws-sdk/client-ssm": "^3.1016.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1019.0",
+    "jest": "^29.7.0",
+    "node-fetch": "^3.3.2"
   }
 }
