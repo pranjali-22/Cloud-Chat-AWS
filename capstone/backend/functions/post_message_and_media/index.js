@@ -116,11 +116,11 @@ export const handler = async (event) => {
     }
 
     // ── Shared setup ──────────────────────────────────────────────────────────
-    const rawIp    = event.requestContext?.identity?.sourceIp ?? "unknown";
-    const ipHash   = await hashIp(rawIp);
-    const now      = Math.floor(Date.now() / 1000);
-    const messageId = randomUUID();
-    const expires1h = now + 0.5 * 3600;  // ← 1 hour expiry
+    const rawIp      = event.requestContext?.identity?.sourceIp ?? "unknown";
+    const ipHash     = await hashIp(rawIp);
+    const now        = Math.floor(Date.now() / 1000);
+    const messageId  = randomUUID();
+    const expires48h = now + 48 * 3600;  // ← 48 hour expiry
 
     // ── Determine type ────────────────────────────────────────────────────────
     const msgType = content && fileB64 ? "mixed" : fileB64 ? "media" : "text";
@@ -154,7 +154,7 @@ export const handler = async (event) => {
         Body:        encryptedBlob,
         ContentType: "application/octet-stream",
         Metadata: {
-          "expires-at":   String(expires1h),
+          "expires-at":   String(expires48h),
           "content-type": contentType,
         },
       }));
@@ -172,8 +172,8 @@ export const handler = async (event) => {
       encrypted_key:      { S: encryptedKey },
       kms_key_id:         { S: kmsKeyId },
       ip_hash:            { S: ipHash },
-      content_expires_at: { N: String(expires1h) },
-      ttl:                { N: String(expires1h) },  // ← DynamoDB auto-delete
+      content_expires_at: { N: String(expires48h) },  // ← app blocks reads after 48 hours
+      ttl:                { N: String(expires48h) },   // ← DynamoDB deletes record after 48 hours
       created_at:         { N: String(now) },
     };
 
@@ -199,8 +199,8 @@ export const handler = async (event) => {
       type:             msgType,
       has_text:         !!content,
       has_file:         !!fileB64,
-      expires_at:       expires1h,
-      expires_at_human: formatTime(expires1h),
+      expires_at:       expires48h,
+      expires_at_human: formatTime(expires48h),
     });
 
   } catch (err) {
