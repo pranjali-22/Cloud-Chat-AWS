@@ -2,6 +2,7 @@ import {
   DynamoDBClient,
   PutItemCommand,
   GetItemCommand,
+  UpdateItemCommand,
 } from "@aws-sdk/client-dynamodb";
 import {
   KMSClient,
@@ -22,8 +23,13 @@ import { randomUUID } from "crypto";
 const REGION         = process.env.AWS_REGION || "us-east-1";
 const DYNAMODB_TABLE = process.env.MESSAGES_TABLE || "ghost_messages";
 const USERS_TABLE    = process.env.USERS_TABLE || "ghost_users";
+const RATE_TABLE     = process.env.RATE_TABLE || "ghost_rate_limits";
 const S3_BUCKET      = process.env.MEDIA_BUCKET;
 const KMS_KEY_ALIAS  = process.env.KMS_KEY_ALIAS;
+
+// ── Rate limit config ─────────────────────────────────────────────────────────
+const RATE_LIMIT_MAX      = 10;   // max messages per window
+const RATE_LIMIT_WINDOW_S = 3600; // 1 hour window in seconds
 
 // ── AWS clients ───────────────────────────────────────────────────────────────
 const dynamo = new DynamoDBClient({ region: REGION });
@@ -55,11 +61,53 @@ async function hashIp(rawIp) {
 }
 
 /**
- * Verify a user exists in ghost_users table.
- * TRADEOFF: This adds an extra DynamoDB read per message (+latency, +cost)
- * to prevent message spoofing — anyone could claim to be any sender without this check.
- * We deliberately sacrifice write throughput to preserve sender authenticity.
+ * Rate limit by hashed IP using DynamoDB atomic counter.
+ *
+ * TRADEOFF: We rate limit by hashed IP, not by username, because we have
+ * no auth tokens — anyone can claim any sender_id. This means users sharing
+ * a NAT gateway or VPN exit node are treated as one sender and may hit the
+ * limit unfairly. We deliberately sacrificed per-user fairness to preserve
+ * sender anonymity — storing a username-based rate limit would create a
+ * persistent activity log tied to identity, which contradicts the privacy
+ * model of this system.
+ *
+ * Returns { allowed: bool, count: number, retryAfter: number }
  */
+async function checkRateLimit(ipHash) {
+  const now       = Math.floor(Date.now() / 1000);
+  const windowKey = Math.floor(now / RATE_LIMIT_WINDOW_S); // changes every hour
+  const pk        = `${ipHash}#${windowKey}`;
+  const ttl       = now + RATE_LIMIT_WINDOW_S * 2; // keep record for 2 windows
+
+  try {
+    const result = await dynamo.send(new UpdateItemCommand({
+      TableName: RATE_TABLE,
+      Key: { pk: { S: pk } },
+      UpdateExpression:          "ADD #count :one SET #ttl = if_not_exists(#ttl, :ttl)",
+      ExpressionAttributeNames:  { "#count": "count", "#ttl": "ttl" },
+      ExpressionAttributeValues: {
+        ":one": { N: "1" },
+        ":ttl": { N: String(ttl) },
+      },
+      ReturnValues: "ALL_NEW",
+    }));
+
+    const count = Number(result.Attributes.count.N);
+    const retryAfter = RATE_LIMIT_WINDOW_S - (now % RATE_LIMIT_WINDOW_S);
+
+    return {
+      allowed:    count <= RATE_LIMIT_MAX,
+      count,
+      retryAfter, // seconds until window resets
+    };
+  } catch (err) {
+    // If rate limit check fails, fail open — don't block legitimate traffic
+    // due to a rate limit table outage
+    console.error("[WARN] Rate limit check failed, failing open:", err);
+    return { allowed: true, count: 0, retryAfter: 0 };
+  }
+}
+
 async function verifyUserExists(username) {
   const result = await dynamo.send(new GetItemCommand({
     TableName: USERS_TABLE,
@@ -144,26 +192,41 @@ export const handler = async (event) => {
       return resp(415, { error: `Unsupported media type: ${contentType}` });
     }
 
+    // ── Rate limit check ──────────────────────────────────────────────────────
+    const rawIp  = event.requestContext?.identity?.sourceIp ?? "unknown";
+    const ipHash = await hashIp(rawIp);
+
+    const { allowed, count, retryAfter } = await checkRateLimit(ipHash);
+    if (!allowed) {
+      return {
+        statusCode: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": "*",
+          "Retry-After": String(retryAfter),
+          "X-RateLimit-Limit":     String(RATE_LIMIT_MAX),
+          "X-RateLimit-Remaining": "0",
+          "X-RateLimit-Reset":     String(Math.floor(Date.now() / 1000) + retryAfter),
+        },
+        body: JSON.stringify({
+          error:       "Too many messages — rate limit exceeded",
+          limit:       RATE_LIMIT_MAX,
+          window:      "1 hour",
+          retry_after: retryAfter,
+        }),
+      };
+    }
+
     // ── Verify sender and receiver both exist ─────────────────────────────────
-    // TRADEOFF: Two extra DynamoDB reads per message request.
-    // Cost: ~$0.0000025 per message + added latency (~20-40ms per read).
-    // Benefit: prevents spoofing — without this, any client can claim
-    // to be any sender_id and send messages on their behalf.
     const [senderExists, receiverExists] = await Promise.all([
       verifyUserExists(sender_id),
       verifyUserExists(receiver_id),
     ]);
 
-    if (!senderExists) {
-      return resp(403, { error: "Sender does not exist" });
-    }
-    if (!receiverExists) {
-      return resp(404, { error: "Receiver does not exist" });
-    }
+    if (!senderExists)   return resp(403, { error: "Sender does not exist" });
+    if (!receiverExists) return resp(404, { error: "Receiver does not exist" });
 
     // ── Shared setup ──────────────────────────────────────────────────────────
-    const rawIp      = event.requestContext?.identity?.sourceIp ?? "unknown";
-    const ipHash     = await hashIp(rawIp);
     const now        = Math.floor(Date.now() / 1000);
     const messageId  = randomUUID();
     const expires48h = now + 48 * 3600;
@@ -247,6 +310,11 @@ export const handler = async (event) => {
       has_file:         !!fileB64,
       expires_at:       expires48h,
       expires_at_human: formatTime(expires48h),
+      rate_limit: {
+        remaining: Math.max(0, RATE_LIMIT_MAX - count),
+        limit:     RATE_LIMIT_MAX,
+        window:    "1 hour",
+      },
     });
 
   } catch (err) {
