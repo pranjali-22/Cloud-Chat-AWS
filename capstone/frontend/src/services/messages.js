@@ -28,3 +28,33 @@ export async function getMessageById(id,user) {
     if (!res.ok) throw new Error(data.error || "Failed to fetch message");
     return data;
 }
+
+export async function markMessageSeenBySender(messageId) {
+    const response = await fetch(
+        `${BASE_URL}/message/mark/sender/${messageId}`,
+        {
+            method: "POST",
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(`Failed to mark message as seen: ${response.status}`);
+    }
+
+    return response.json();
+}
+
+export async function markMessageSeenByReceiver(messageId) {
+    const response = await fetch(
+        `${BASE_URL}/message/mark/receiver/${messageId}`,
+        {
+            method: "POST",
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(`Failed to mark message as seen: ${response.status}`);
+    }
+
+    return response.json();
+}
