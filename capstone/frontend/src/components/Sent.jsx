@@ -170,14 +170,16 @@ export default function Sent({ user, refresh }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [initialLoad, setInitialLoad] = useState(true);
+
   useEffect(() => {
     async function fetchSent() {
-      setLoading(true);
       setError("");
       try {
         const ids = await getSentMessages(user.username);
-        const fullMessages = await Promise.all(ids.map((id) => getMessageById(id)));
-        setMessages(fullMessages);
+        const fullMessages = await Promise.all(ids.map((id) => getMessageById(id, user.username)));
+        fullMessages.sort((a, b) => b.created_at - a.created_at);
+        setMessages(prev => fullMessages.length > prev.length ? fullMessages : prev);
       } catch (err) {
         console.error(err);
         setError("Could not load sent messages.");
@@ -185,9 +187,11 @@ export default function Sent({ user, refresh }) {
         setLoading(false);
       }
     }
-    fetchSent();
-  }, [user, refresh]);
 
+    fetchSent();
+    const interval = setInterval(fetchSent, 5000);
+    return () => clearInterval(interval);
+  }, [user, refresh]);
   if (selected) {
     return <MessageDetail message={selected} onBack={() => setSelected(null)} />;
   }

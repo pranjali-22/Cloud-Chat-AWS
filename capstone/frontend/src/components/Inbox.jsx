@@ -193,15 +193,16 @@ export default function Inbox({ user, refresh }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [initialLoad, setInitialLoad] = useState(true);
+
   useEffect(() => {
     async function fetchInbox() {
-      setLoading(true);
       setError("");
       try {
         const ids = await getReceivedMessages(user.username);
         const fullMessages = await Promise.all(ids.map((id) => getMessageById(id, user.username)));
         fullMessages.sort((a, b) => b.created_at - a.created_at);
-        setMessages(fullMessages);
+        setMessages(prev => fullMessages.length > prev.length ? fullMessages : prev);
       } catch (err) {
         console.error(err);
         setError("Could not load messages.");
@@ -209,7 +210,10 @@ export default function Inbox({ user, refresh }) {
         setLoading(false);
       }
     }
+
     fetchInbox();
+    const interval = setInterval(fetchInbox, 5000);
+    return () => clearInterval(interval);
   }, [user, refresh]);
 
   if (selected) {
