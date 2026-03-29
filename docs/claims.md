@@ -45,7 +45,7 @@ Provides the user with cryptographic proof that the platform has relinquished co
 
 ---
 
-## Claim: 3
+## Claim: 3 (Removed)
 **Clause:**  
 Zero Residual Data: GhostChat does not store conversation transcripts, behavioral profiles, or summaries. All system traces (metadata/logs) are purged after 7 days.
 
