@@ -28,7 +28,7 @@ const S3_BUCKET      = process.env.MEDIA_BUCKET;
 const KMS_KEY_ALIAS  = process.env.KMS_KEY_ALIAS;
 
 // ── Rate limit config ─────────────────────────────────────────────────────────
-const RATE_LIMIT_MAX      = 20;   // max messages per window
+const RATE_LIMIT_MAX      = 10;   // max messages per window
 const RATE_LIMIT_WINDOW_S = 3600; // 1 hour window in seconds
 
 // ── AWS clients ───────────────────────────────────────────────────────────────
