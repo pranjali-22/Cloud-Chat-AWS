@@ -29,22 +29,30 @@ async function sendMessage(sender_id, receiver_id, content) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ sender_id, receiver_id, content }),
   });
-  return res.json();
+  const data = await res.json();
+  console.log("sendMessage status:", res.status, "body:", JSON.stringify(data));
+  return data;
 }
 
 async function getMessage(messageId, user) {
   const res = await fetch(`${API}/message/${messageId}?user=${user}`);
-  return { status: res.status, body: await res.json() };
+  const body = await res.json();
+  console.log("getMessage status:", res.status, "body:", JSON.stringify(body));
+  return { status: res.status, body };
 }
 
 async function listSent(user) {
   const res = await fetch(`${API}/messages/sent?user=${user}`);
-  return res.json();
+  const data = await res.json();
+  console.log("listSent status:", res.status, "body:", JSON.stringify(data));
+  return data;
 }
 
 async function listReceived(user) {
   const res = await fetch(`${API}/messages/received?user=${user}`);
-  return res.json();
+  const data = await res.json();
+  console.log("listReceived status:", res.status, "body:", JSON.stringify(data));
+  return data;
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -119,50 +127,46 @@ describe("GhostChat Message Tests", () => {
     console.log(" Expiry set correctly:", data.expires_at_human);
   }, 15000);
 
+  // ── Test 6: Expired message returns 404 ───────────────────────────────────
   const { execSync } = require("child_process");
+  test("should return 404 for a message that expired 49 hours ago", async () => {
+    const messageId  = randomUUID();
+    const now        = Math.floor(Date.now() / 1000);
+    const expired49h = now - 49 * 3600;
 
-test("should return 404 for a message that expired 49 hours ago", async () => {
-  const messageId  = randomUUID();
-  const now        = Math.floor(Date.now() / 1000);
-  const expired49h = now - 49 * 3600;
+    const item = {
+      message_id:         { S: messageId },
+      sender_id:          { S: SENDER },
+      receiver_id:        { S: RECEIVER },
+      type:               { S: "text" },
+      encrypted_key:      { S: "fake_encrypted_key" },
+      kms_key_id:         { S: "fake_kms_key_id" },
+      ip_hash:            { S: "fake_ip_hash" },
+      content_expires_at: { N: String(expired49h) },
+      ttl:                { N: String(expired49h) },
+      created_at:         { N: String(expired49h) },
+      nonce:              { S: "fake_nonce" },
+      ciphertext:         { S: "fake_ciphertext" },
+      auth_tag:           { S: "fake_auth_tag" },
+    };
 
-  const item = {
-    message_id:         { S: messageId },
-    sender_id:          { S: SENDER },
-    receiver_id:        { S: RECEIVER },
-    type:               { S: "text" },
-    encrypted_key:      { S: "fake_encrypted_key" },
-    kms_key_id:         { S: "fake_kms_key_id" },
-    ip_hash:            { S: "fake_ip_hash" },
-    content_expires_at: { N: String(expired49h) },
-    ttl:                { N: String(expired49h) },
-    created_at:         { N: String(expired49h) },
-    nonce:              { S: "fake_nonce" },
-    ciphertext:         { S: "fake_ciphertext" },
-    auth_tag:           { S: "fake_auth_tag" },
-  };
+    const fs       = require("fs");
+    const tempFile = "tests/temp_item.json";
+    fs.writeFileSync(tempFile, JSON.stringify(item));
 
-  // Write to temp file to avoid PowerShell quote stripping
-  const fs       = require("fs");
-  const tempFile = "tests/temp_item.json";
-  fs.writeFileSync(tempFile, JSON.stringify(item));
+    execSync(
+      `aws dynamodb put-item --table-name ghost_messages --region us-east-1 --item file://${tempFile}`,
+      { stdio: "pipe" }
+    );
 
-  execSync(
-    `aws dynamodb put-item --table-name ghost_messages --region us-east-1 --item file://${tempFile}`,
-    { stdio: "pipe" }
-  );
+    fs.unlinkSync(tempFile);
 
-  // Clean up temp file
-  fs.unlinkSync(tempFile);
+    console.log(" Inserted expired message:", messageId);
 
-  console.log(" Inserted expired message:", messageId);
-
-  const { status, body } = await getMessage(messageId, SENDER);
-  expect(status).toBe(404);
-  expect(body.error).toBe("Content has expired");
-  console.log(" Expired message correctly blocked with 404");
-}, 20000);
-
+    const { status, body } = await getMessage(messageId, SENDER);
+    expect(status).toBe(404);
+    expect(body.error).toBe("Content has expired");
+    console.log(" Expired message correctly blocked with 404");
+  }, 20000);
 
 });
-
