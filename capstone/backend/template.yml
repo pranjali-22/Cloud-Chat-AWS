@@ -83,6 +83,12 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteMediaAfter2Days
+            Status: Enabled
+            Prefix: media/
+            ExpirationInDays: 2
 
   # ──────────────────────────────────────────
   # DynamoDB
