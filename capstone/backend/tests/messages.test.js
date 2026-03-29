@@ -120,6 +120,29 @@ describe("GhostChat Message Tests", () => {
   }, 15000);
 
   const { execSync } = require("child_process");
+// Test 6: Message with file sent successfully
+  test("should send a message with a file attachment", async () => {
+    const tiny_png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const res = await fetch(`${API}/message`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sender_id:    SENDER,
+        receiver_id:  RECEIVER,
+        content_type: "image/png",
+        file_b64:     tiny_png,
+      }),
+    });
+    const data = await res.json();
+    expect(res.status).toBe(201);
+    expect(data.has_file).toBe(true);
+    console.log("✅ File message sent:", data.message_id);
+    const { status, body } = await getMessage(data.message_id, RECEIVER);
+    expect(status).toBe(200);
+    expect(body.file_b64).toBe(tiny_png);
+    expect(body.content_type).toBe("image/png");
+    console.log("✅ File retrieved and decrypted correctly");
+  }, 20000);
 test("should return 404 for a message that expired 49 hours ago", async () => {
   const messageId  = randomUUID();
   const now        = Math.floor(Date.now() / 1000);
