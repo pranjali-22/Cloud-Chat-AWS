@@ -119,6 +119,61 @@
       "artifact": "tests/redbar/test_claim_5_raw_ip_not_stored.py",
       "timestamp": "2026-03-05T14:17:00-08:00",
       "commit": "dc695cdfa2669816fd9ddd56c2f7514f09e67524"
+    },
+     {
+      "id": "evidence-011",
+      "claim": "Testing Claim: Raw messages are inaccessible after 48h via crypto shredding",
+      "enforcement_point": "backend/functions/post_message_and_media/index.js",
+      "command": "node node_modules/jest/bin/jest.js --verbose --testTimeout=30000 tests/messages.test.js",
+      "output": "Test passing ",
+      "timestamp": "2026-03-28T14:17:00-08:00",
+      "commit": "9d9202d8205ba90247307f6eec3818549efadc1a"
+    },
+
+    {
+      "id": "evidence-012",
+      "claim": "Testing Claim: Users receive a system-signed 'Deletion Receipt",
+      "enforcement_point": "backend/functions/post_message_and_media/index.js",
+      "command": "node node_modules/jest/bin/jest.js --verbose --testTimeout=30000 tests/messages.test.js",
+      "output": "Test passing ",
+      "timestamp": "2026-03-28T14:17:00-08:00",
+      "commit": "9d9202d8205ba90247307f6eec3818549efadc1a"
+    },
+    {
+      "id": "evidence-013",
+      "claim": "Testing Claim: All system traces (metadata/logs) are purged after 7 days.",
+      "enforcement_point": "backend/functions/post_message_and_media/index.js",
+      "command": "node node_modules/jest/bin/jest.js --verbose --testTimeout=30000 tests/messages.test.js",
+      "output": "Test passing ",
+      "timestamp": "2026-03-28T14:17:00-08:00",
+      "commit": "9d9202d8205ba90247307f6eec3818549efadc1a"
+    },
+    {
+      "id": "evidence-014",
+      "claim": "Testing Claim: If system cannot verify 'freshness', it restricts access (Fail-Closed)",
+      "enforcement_point": "backend/functions/post_message_and_media/index.js",
+      "command": "node node_modules/jest/bin/jest.js --verbose --testTimeout=30000 tests/messages.test.js",
+      "output": "Test passing ",
+      "timestamp": "2026-03-28T14:17:00-08:00",
+      "commit": "9d9202d8205ba90247307f6eec3818549efadc1a"
+    },
+    {
+      "id": "evidence-015",
+      "claim": "Testing Claim: Raw IP addresses are converted into hashed values",
+      "enforcement_point": "backend/functions/ghostchat-register",
+      "command": "node node_modules/jest/bin/jest.js --verbose --testTimeout=30000 tests/messages.test.js",
+      "output": "Test passing ",
+      "timestamp": "2026-03-28T14:17:00-08:00",
+      "commit": "9d9202d8205ba90247307f6eec3818549efadc1a"
+    },
+     {
+      "id": "evidence-016",
+      "claim": "Claim: Raw IP addresses are converted into hashed values",
+      "enforcement_point": "backend/functions/ghostchat-register",
+      "command": "node node_modules/jest/bin/jest.js --verbose --testTimeout=30000 tests/messages.test.js",
+      "output": "Test passing ",
+      "timestamp": "2026-03-28T14:17:00-08:00",
+      "commit": "9d9202d8205ba90247307f6eec3818549efadc1a"
     }
 
   ]
