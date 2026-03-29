@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { sendMessage } from "../services/send";
+import { isUserExists } from "../api"; 
 
 const styles = `
   @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Geist+Mono:wght@300;400&display=swap');
@@ -268,35 +269,52 @@ export default function SendMessageModal({ onClose, currentUser }) {
   const [loading, setLoading] = useState(false);
 
   const handleSend = async () => {
-    setError("");
-    if (!receiver.trim()) { setError("Please enter a recipient."); return; }
-    if (!message.trim() && !file) { setError("Add a message or attach a file."); return; }
+  setError("");
 
-    setLoading(true);
-    try {
-      let file_b64 = null;
-      let content_type = null;
+  if (!receiver.trim()) {
+    setError("Please enter a recipient.");
+    return;
+  }
 
-      if (file) {
-        file_b64 = await fileToBase64(file);
-        content_type = file.type;
-      }
+  if (!message.trim() && !file) {
+    setError("Add a message or attach a file.");
+    return;
+  }
 
-      await sendMessage({
-        sender_id: currentUser.username,
-        receiver_id: receiver.trim(),
-        content: message.trim() || undefined,
-        file_b64,
-        content_type,
-      });
+  setLoading(true);
 
-      onClose();
-    } catch (err) {
-      setError(err.message || "Failed to send message.");
-    } finally {
+  try {
+    const exists = await isUserExists(receiver.trim());
+
+    if (!exists) {
+      setError("The receiver you entered does not exist.");
       setLoading(false);
+      return;
     }
-  };
+
+    let file_b64 = null;
+    let content_type = null;
+
+    if (file) {
+      file_b64 = await fileToBase64(file);
+      content_type = file.type;
+    }
+
+    await sendMessage({
+      sender_id: currentUser.username,
+      receiver_id: receiver.trim(),
+      content: message.trim() || undefined,
+      file_b64,
+      content_type,
+    });
+
+    onClose();
+  } catch (err) {
+    setError(err.message || "Failed to send message.");
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleKeyDown = (e) => {
     if (e.key === "Escape") onClose();

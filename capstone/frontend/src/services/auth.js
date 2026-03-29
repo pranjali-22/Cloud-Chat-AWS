@@ -1,4 +1,4 @@
-const BASE_URL = "http://localhost:3001";
+const BASE_URL = "https://uxkun3pslj.execute-api.us-east-1.amazonaws.com/Prod";
 
 export async function loginUser({ username, password }) {
   // console.log("herere")
@@ -44,4 +44,15 @@ export async function registerUser({ username, password, display_name }) {
   } catch (err) {
     throw err;
   }
+}
+
+export async function isUserExists(user) {
+    console.log(user);
+
+    const res = await fetch(`${BASE_URL}/userexists/?user=${user}`);
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || "Failed to check user");
+
+    return data; // or data.exists if your API returns { exists: true/false }
 }
