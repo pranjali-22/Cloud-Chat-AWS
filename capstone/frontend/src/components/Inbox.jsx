@@ -102,20 +102,42 @@ const styles = `
     transform: translateX(0);
   }
 
-  .inbox-item-dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: rgba(212,175,55,0.8);
-    box-shadow: 0 0 6px rgba(212,175,55,0.4);
+  /* ── Status indicator ── */
+  .inbox-item-status {
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .inbox-item-dot.read {
-    background: transparent;
-    box-shadow: none;
-    border: 1px solid rgba(240,235,224,0.2);
+  /* Unread — glowing gold dot */
+  .inbox-item-status.unread::after {
+    content: '';
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(212,175,55,0.9);
+    box-shadow: 0 0 8px rgba(212,175,55,0.6), 0 0 2px rgba(212,175,55,0.9);
+    animation: pulse 2s ease-in-out infinite;
   }
 
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(212,175,55,0.6), 0 0 2px rgba(212,175,55,0.9); }
+    50%       { box-shadow: 0 0 14px rgba(212,175,55,0.8), 0 0 4px rgba(212,175,55,1); }
+  }
+
+  /* Read — faint checkmark */
+  .inbox-item-status.read::after {
+    content: '✓';
+    font-size: 11px;
+    color: rgba(212,175,55,0.35);
+    line-height: 1;
+  }
+
+  /* main content */
   .inbox-item-body {
     min-width: 0;
   }
@@ -128,6 +150,10 @@ const styles = `
     margin-bottom: 5px;
   }
 
+  .inbox-item-sender.read {
+    color: rgba(212,175,55,0.4);
+  }
+
   .inbox-item-preview {
     font-size: 12px;
     color: rgba(240,235,224,0.45);
@@ -136,6 +162,10 @@ const styles = `
     text-overflow: ellipsis;
     letter-spacing: 0.02em;
     line-height: 1.5;
+  }
+
+  .inbox-item-preview.read {
+    color: rgba(240,235,224,0.25);
   }
 
   .inbox-item-arrow {
@@ -216,23 +246,33 @@ export default function Inbox({ user, refresh }) {
 
           {!loading && !error && messages.length > 0 && (
               <div className="inbox-list">
-                {messages.map((msg) => (
-                    <div
-                        key={msg.message_id}
-                        className="inbox-item"
-                        onClick={() => {
-                          if (!msg.receiver_seen) markMessageSeenByReceiver(msg.message_id);
-                          setSelected(msg);
-                        }}
-                    >
-                      <div className={`inbox-item-dot ${msg.receiver_seen ? "read" : ""}`} />
-                      <div className="inbox-item-body">
-                        <div className="inbox-item-sender">{msg.sender_id}</div>
-                        <div className="inbox-item-preview">{msg.content}</div>
+                {messages.map((msg) => {
+                  const seen = msg.receiver_seen;
+                  return (
+                      <div
+                          key={msg.message_id}
+                          className="inbox-item"
+                          onClick={() => {
+                            if (!seen) {
+                              markMessageSeenByReceiver(msg.message_id);
+                              setMessages(prev =>
+                                  prev.map(m =>
+                                      m.message_id === msg.message_id ? { ...m, receiver_seen: true } : m
+                                  )
+                              );
+                            }
+                            setSelected(msg);
+                          }}
+                      >
+                        <div className={`inbox-item-status ${seen ? "read" : "unread"}`} />
+                        <div className="inbox-item-body">
+                          <div className={`inbox-item-sender ${seen ? "read" : ""}`}>{msg.sender_id}</div>
+                          <div className={`inbox-item-preview ${seen ? "read" : ""}`}>{msg.content}</div>
+                        </div>
+                        <div className="inbox-item-arrow">→</div>
                       </div>
-                      <div className="inbox-item-arrow">→</div>
-                    </div>
-                ))}
+                  );
+                })}
               </div>
           )}
         </div>
