@@ -22,8 +22,8 @@ export async function getSentMessages(user) {
 }
 
 // Get full message details
-export async function getMessageById(id) {
-    const res = await fetch(`${BASE_URL}/message/${id}`);
+export async function getMessageById(user) {
+    const res = await fetch(`${BASE_URL}/user/exists?username=${user}`);
     const data = await res.json();
 
     if (!res.ok) throw new Error(data.error || "Failed to fetch message");
