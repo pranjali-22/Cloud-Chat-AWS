@@ -17,7 +17,6 @@ Globals:
       AllowMethods: "'GET,POST,OPTIONS'"
       AllowHeaders: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key,X-Amz-Security-Token'"
       AllowOrigin: "'*'"
-      AllowCredentials: false
 
 Resources:
 
@@ -159,11 +158,7 @@ Resources:
           Properties:
             Path: /auth/register
             Method: POST
-        ApiOptions:
-          Type: Api
-          Properties:
-            Path: /auth/register
-            Method: OPTIONS
+        
 
   GhostChatLoginFunction:
     Type: AWS::Serverless::Function
@@ -178,11 +173,7 @@ Resources:
           Properties:
             Path: /auth/login
             Method: POST
-        ApiOptions:
-          Type: Api
-          Properties:
-            Path: /auth/login
-            Method: OPTIONS
+        
 
   GhostchatPostMessage:
     Type: AWS::Serverless::Function
@@ -197,11 +188,7 @@ Resources:
           Properties:
             Path: /message
             Method: POST
-        ApiOptions:
-          Type: Api
-          Properties:
-            Path: /message
-            Method: OPTIONS
+        
 
   GhostchatGetMessage:
     Type: AWS::Serverless::Function
@@ -216,11 +203,7 @@ Resources:
           Properties:
             Path: /message/{id}
             Method: GET
-        ApiOptions:
-          Type: Api
-          Properties:
-            Path: /message/{id}
-            Method: OPTIONS
+        
 
   GhostchatListReceived:
     Type: AWS::Serverless::Function
@@ -235,11 +218,7 @@ Resources:
           Properties:
             Path: /messages/received
             Method: GET
-        ApiOptions:
-          Type: Api
-          Properties:
-            Path: /messages/received
-            Method: OPTIONS
+        
 
   GhostchatListSent:
     Type: AWS::Serverless::Function
@@ -254,11 +233,7 @@ Resources:
           Properties:
             Path: /messages/sent
             Method: GET
-        ApiOptions:
-          Type: Api
-          Properties:
-            Path: /messages/sent
-            Method: OPTIONS
+        
 
   GhostchatGetUserExists:
     Type: AWS::Serverless::Function
