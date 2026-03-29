@@ -228,7 +228,8 @@ export default function Inbox({ user, refresh }) {
                         className="inbox-item"
                         onClick={() => setSelected(msg)}
                     >
-                      <div className={`inbox-item-dot ${i > 0 ? "read" : ""}`} />
+                      <div className={`inbox-item-dot ${msg.receiver_seen ? "read" : ""}`} />
+
                       <div className="inbox-item-body">
                         <div className="inbox-item-sender">{msg.sender_id}</div>
                         <div className="inbox-item-preview">{msg.content}</div>

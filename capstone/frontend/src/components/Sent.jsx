@@ -9,7 +9,11 @@ const styles = `
     font-family: 'Geist Mono', monospace;
     color: #f0ebe0;
   }
-
+  .sent-item-icon.seen {
+    background: rgba(212,175,55,0.5);
+    border-color: rgba(212,175,55,0.5);
+    box-shadow: 0 0 6px rgba(212,175,55,0.3);
+  }
   .sent-header {
     display: flex;
     align-items: baseline;
@@ -232,7 +236,8 @@ export default function Sent({ user, refresh }) {
                         className="sent-item"
                         onClick={() => setSelected(msg)}
                     >
-                      <div className="sent-item-icon" />
+                      <div className={`sent-item-icon ${msg.receiver_seen ? "seen" : ""}`} />
+
                       <div className="sent-item-body">
                         <div className="sent-item-recipient">{msg.receiver_id}</div>
                         <div className="sent-item-preview">{msg.content}</div>
