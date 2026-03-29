@@ -176,6 +176,8 @@ export const handler = async (event) => {
       content_type: fileMediaType,
       created_at:   Number(item.created_at.N),
       expires_at:   contentExpiresAt,
+      receiver_seen: item.receiver_seen?.BOOL ?? false,
+  sender_seen:   item.sender_seen?.BOOL   ?? false,
     });
 
   } catch (err) {

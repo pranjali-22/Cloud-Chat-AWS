@@ -249,7 +249,33 @@ Resources:
           Properties:
             Path: /messages/sent
             Method: GET
+  GhostchatMarkSender:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ghostchat-mark-sender
+      Handler: index.handler
+      CodeUri: functions/ghostchat-mark-sender/
+      Role: !GetAtt GhostChatFunctionRole.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /message/mark/sender/{id}
+            Method: POST
 
+  GhostchatMarkReceiver:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ghostchat-mark-receiver
+      Handler: index.handler
+      CodeUri: functions/ghostchat-mark-receiver/
+      Role: !GetAtt GhostChatFunctionRole.Arn
+      Events:
+        Api:
+          Type: Api
+          Properties:
+            Path: /message/mark/receiver/{id}
+            Method: POST
   GhostchatGetUserExists:
     Type: AWS::Serverless::Function
     Properties:

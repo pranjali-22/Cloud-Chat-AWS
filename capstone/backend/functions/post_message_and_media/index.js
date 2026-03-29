@@ -305,6 +305,8 @@ export const handler = async (event) => {
       message_id:       messageId,
       sender_id,
       receiver_id,
+      sender_seen: false,
+      receiver_seen: false,
       type:             msgType,
       has_text:         !!content,
       has_file:         !!fileB64,
