@@ -1,8 +1,8 @@
 import { DynamoDBClient, PutItemCommand, GetItemCommand } from "@aws-sdk/client-dynamodb";
 import { randomBytes, scryptSync } from "crypto"; // <-- Using built-in Node.js crypto!
 
-const REGION      = "us-east-1";
-const USERS_TABLE = "ghost_users";
+const REGION = process.env.AWS_REGION || "us-east-1";
+const USERS_TABLE = process.env.USERS_TABLE || "ghost_users";
 const dynamo      = new DynamoDBClient({ region: REGION });
 
 function resp(statusCode, body) {
@@ -11,7 +11,8 @@ function resp(statusCode, body) {
     headers: {
       "Content-Type": "application/json",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type,Authorization",
+"Access-Control-Allow-Methods": "OPTIONS,POST,GET",
     },
     body: JSON.stringify(body),
   };
