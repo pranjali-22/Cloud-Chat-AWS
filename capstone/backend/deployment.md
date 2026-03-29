@@ -13,30 +13,24 @@
    git clone <repo-url>
    cd ghostchat
 ```
+2. aws configure  - give details make sure the region is us-east1
+3. aws sts get-caller-identity
+4. aws s3 mb s3://ghostchat-sam-artifacts --region us-east-1
+5. $keyId = (aws kms create-key --description "ghostchat-message-encryption" --region us-east-1 | ConvertFrom-Json).KeyMetadata.KeyId
 
-2. **Install dependencies** for each function
-```bash
-   cd functions/ghostchat-register && npm install && cd ../..
-   cd functions/ghostchat-login && npm install && cd ../..
-   # repeat for each function folder
-```
+aws kms create-alias --alias-name alias/ghostchat --target-key-id $keyId --region us-east-1
 
-3. **Set your environment variables**
-```bash
-   cp .env.example .env
-   # Edit .env and fill in JWT_SECRET and any other values
-```
+4. aws kms list-aliases --region us-east-1 | Select-String "ghostchat"
+5. $salt = [System.Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
 
-## Local Development
-```bash
-sam build
-sam local start-api --port 3001
-```
+aws ssm put-parameter `
+  --name "/ghostchat/ip_salt" `
+  --value $salt `
+  --type "SecureString" `
+  --region us-east-1
 
-API will be available at `http://localhost:3001`
+6. aws ssm get-parameter --name "/ghostchat/ip_salt" --region us-east-1
 
-> Note: Local runs still read/write to your real AWS DynamoDB and S3.
-> Make sure your AWS CLI credentials are configured.
 
 ## Deploy to AWS
 ```bash
