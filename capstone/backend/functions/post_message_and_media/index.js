@@ -18,11 +18,16 @@ import { createCipheriv, randomBytes, createHash } from "crypto";
 import { randomUUID } from "crypto";
 
 // ── Resource names ────────────────────────────────────────────────────────────
+const REGION         = process.env.AWS_REGION || "us-east-1";
 const DYNAMODB_TABLE = process.env.MESSAGES_TABLE || "ghost_messages";
 const S3_BUCKET      = process.env.MEDIA_BUCKET;
 const KMS_KEY_ALIAS  = process.env.KMS_KEY_ALIAS;
-const ssm = new SSMClient({ region: "us-east-1" });
 
+// ── AWS clients ───────────────────────────────────────────────────────────────
+const dynamo = new DynamoDBClient({ region: REGION });
+const kms    = new KMSClient({ region: REGION });
+const s3     = new S3Client({ region: REGION });
+const ssm    = new SSMClient({ region: REGION });
 
 // ── Allowed MIME types ────────────────────────────────────────────────────────
 const ALLOWED_TYPES = new Set([
@@ -31,16 +36,15 @@ const ALLOWED_TYPES = new Set([
   "application/pdf",
 ]);
 
-// ── AWS clients ───────────────────────────────────────────────────────────────
-const dynamo = new DynamoDBClient({ region: "us-east-1" });
-const kms    = new KMSClient({ region: "us-east-1" });
-const s3     = new S3Client({ region: "us-east-1" });
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+let cachedSalt = null;
 async function getRotatingSalt() {
+  if (cachedSalt) return cachedSalt;
   const cmd = new GetParameterCommand({ Name: "/ghostchat/ip_salt", WithDecryption: true });
   const res = await ssm.send(cmd);
-  return res.Parameter.Value;
+  cachedSalt = res.Parameter.Value;
+  return cachedSalt;
 }
 
 async function hashIp(rawIp) {
@@ -48,7 +52,6 @@ async function hashIp(rawIp) {
   return createHash("sha256").update(`${rawIp}${salt}`).digest("hex");
 }
 
-/** AES-256-GCM encrypt for text. Returns { nonce, ciphertext, authTag } as base64 */
 function encryptText(plaintext, dataKey) {
   const nonce     = randomBytes(12);
   const cipher    = createCipheriv("aes-256-gcm", dataKey, nonce);
@@ -61,7 +64,6 @@ function encryptText(plaintext, dataKey) {
   };
 }
 
-/** AES-256-GCM encrypt for file. Returns single Buffer: [nonce][authTag][ciphertext] */
 function encryptFile(fileBuffer, dataKey) {
   const nonce     = randomBytes(12);
   const cipher    = createCipheriv("aes-256-gcm", dataKey, nonce);
@@ -80,29 +82,14 @@ function resp(statusCode, body) {
     headers: {
       "Content-Type": "application/json",
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type,Authorization",
+      "Access-Control-Allow-Methods": "OPTIONS,POST,GET",
     },
     body: JSON.stringify(body),
   };
 }
 
 // ── Handler ───────────────────────────────────────────────────────────────────
-
-/**
- * POST /send
- * Body: {
- *   "sender_id":    "alice",
- *   "receiver_id":  "bob",
- *   "content":      "Hello!",          ← optional if file is provided
- *   "file_b64":     "<base64string>",  ← optional
- *   "content_type": "image/jpeg"       ← required only if file_b64 is provided
- * }
- *
- * Cases:
- *   text only        → content required, no file_b64
- *   file only        → file_b64 + content_type required, no content
- *   text + file      → both content and file_b64 provided
- */
 export const handler = async (event) => {
   try {
     const body        = JSON.parse(event.body || "{}");
@@ -113,32 +100,29 @@ export const handler = async (event) => {
     const contentType = body.content_type || "application/octet-stream";
 
     // ── Validate ──────────────────────────────────────────────────────────────
-    if (!sender_id) {
-      return resp(400, { error: "sender_id is required" });
-    }
-    if (!receiver_id) {
-      return resp(400, { error: "receiver_id is required" });
-    }
+    if (!sender_id)   return resp(400, { error: "sender_id is required" });
+    if (!receiver_id) return resp(400, { error: "receiver_id is required" });
     if (sender_id === receiver_id) {
       return resp(400, { error: "sender_id and receiver_id must be different" });
     }
     if (!content && !fileB64) {
       return resp(400, { error: "content or file_b64 is required" });
     }
+    if (fileB64 && Buffer.byteLength(fileB64, "base64") > 10 * 1024 * 1024) {
+      return resp(413, { error: "File too large (max 10MB)" });
+    }
     if (fileB64 && !ALLOWED_TYPES.has(contentType)) {
       return resp(415, { error: `Unsupported media type: ${contentType}` });
     }
 
     // ── Shared setup ──────────────────────────────────────────────────────────
-    const rawIp  = event.requestContext?.identity?.sourceIp ?? "unknown";
-    const ipHash = await hashIp(rawIp);
-    const now        = Math.floor(Date.now() / 1000);
-    const messageId  = randomUUID();
-    const expires48h = now + 48 * 3600;
-    const expires7d  = now + 7  * 86400;
+    const rawIp    = event.requestContext?.identity?.sourceIp ?? "unknown";
+    const ipHash   = await hashIp(rawIp);
+    const now      = Math.floor(Date.now() / 1000);
+    const messageId = randomUUID();
+    const expires1h = now + 1 * 3600;  // ← 1 hour expiry
 
     // ── Determine type ────────────────────────────────────────────────────────
-    // text+file → "mixed" | file only → "media" | text only → "text"
     const msgType = content && fileB64 ? "mixed" : fileB64 ? "media" : "text";
 
     // ── Generate one KMS data key for this message ────────────────────────────
@@ -170,7 +154,7 @@ export const handler = async (event) => {
         Body:        encryptedBlob,
         ContentType: "application/octet-stream",
         Metadata: {
-          "expires-at":   String(expires48h),
+          "expires-at":   String(expires1h),
           "content-type": contentType,
         },
       }));
@@ -188,17 +172,15 @@ export const handler = async (event) => {
       encrypted_key:      { S: encryptedKey },
       kms_key_id:         { S: kmsKeyId },
       ip_hash:            { S: ipHash },
-      content_expires_at: { N: String(expires48h) },
-      expires_at:         { N: String(expires7d) },
+      content_expires_at: { N: String(expires1h) },
+      ttl:                { N: String(expires1h) },  // ← DynamoDB auto-delete
       created_at:         { N: String(now) },
     };
 
-    // Only add text fields if content was provided
-    if (nonce)      item.nonce     = { S: nonce };
+    if (nonce)      item.nonce      = { S: nonce };
     if (ciphertext) item.ciphertext = { S: ciphertext };
-    if (authTag)    item.auth_tag  = { S: authTag };
+    if (authTag)    item.auth_tag   = { S: authTag };
 
-    // Only add file fields if file was provided
     if (s3Key)    item.s3_key       = { S: s3Key };
     if (fileHash) item.file_hash    = { S: fileHash };
     if (fileB64)  item.content_type = { S: contentType };
@@ -217,8 +199,8 @@ export const handler = async (event) => {
       type:             msgType,
       has_text:         !!content,
       has_file:         !!fileB64,
-      expires_at:       expires48h,
-      expires_at_human: formatTime(expires48h),
+      expires_at:       expires1h,
+      expires_at_human: formatTime(expires1h),
     });
 
   } catch (err) {

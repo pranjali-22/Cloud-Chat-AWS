@@ -56,7 +56,7 @@ export const handler = async (event) => {
       Item: {
         username:      { S: username },
         display_name:  { S: display_name },
-        password_hash: { S: password_hash }, // Securely hashed, never plaintext
+        password_hash: { S: password_hash },
         created_at:    { N: String(now) },
       },
       ConditionExpression: "attribute_not_exists(username)",
